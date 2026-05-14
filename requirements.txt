@@ -1,0 +1,27 @@
+# 🎙️ Speech Intelligence - Bağımlılıklar
+
+# API & Web Server
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart>=0.0.6
+aiofiles>=23.2.0
+
+# Ses İşleme & AI
+torch>=2.0.0
+torchaudio>=2.0.0
+speechbrain>=0.5.15
+librosa>=0.10.0
+transformers>=4.35.0
+openai-whisper>=20231117
+soundfile>=0.12.1
+
+# AI Servisleri & Vektör DB
+google-generativeai>=0.3.0
+qdrant-client>=1.7.0
+python-dotenv>=1.0.0
+
+# Veritabanı & Araçlar
+watchdog>=3.0.0
+jinja2>=3.1.2
+requests>=2.31.0
+numpy>=1.24.0

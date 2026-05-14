@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+env/
+
+# Sensitive Info
+.env
+
+# Data & AI Models (Large Files)
+data/app.db
+data/audio/*
+data/raw/*
+data/processed/*
+data/models/*
+data/vector_db/*
+!data/audio/.gitkeep
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+.cursor/
+
+# OS
+.DS_Store
+Thumbs.db
