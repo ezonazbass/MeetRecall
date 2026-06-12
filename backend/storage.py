@@ -36,6 +36,109 @@ def get_all_recordings():
     conn.close()
     return [dict(row) for row in rows]
 
+def delete_recording(recording_id, force_delete_qdrant=False):
+    """
+    Kayıt silme işlemi:
+    Veritabanındaki kaydı siler, diskteki ses dosyasını ve transkript JSON'ını temizler.
+    force_delete_qdrant=True ise o kayda ait eski vektörleri Qdrant'tan siler.
+    """
+    import os
+    from pathlib import Path
+    
+    conn = get_connection()
+    # Cascading silmelerin tetiklenmesi için foreign key'leri açıyoruz
+    conn.execute("PRAGMA foreign_keys = ON;")
+    cur = conn.cursor()
+    
+    # 1. Silinecek kaydın dosya yollarını öğrenmek için bilgileri çek
+    row = cur.execute("SELECT file_name, file_path FROM recordings WHERE id = ?", (recording_id,)).fetchone()
+    if not row:
+        conn.close()
+        return False, "Kayıt bulunamadı."
+        
+    file_name = row['file_name']
+    file_path = row['file_path']
+    
+    # 2. SQLite veritabanından kaydı sil (diarization_runs, ai_analysis, speaker_segments tabloları otomatik silinir/cascade)
+    cur.execute("DELETE FROM recordings WHERE id = ?", (recording_id,))
+    conn.commit()
+    conn.close()
+    
+    # 3. Diskteki dosyaları temizle (eğer başka bir kayıt bu dosyayı referans etmiyorsa)
+    conn = get_connection()
+    other_uses_row = conn.execute("SELECT COUNT(*) FROM recordings WHERE file_path = ?", (file_path,)).fetchone()
+    other_uses = other_uses_row[0] if other_uses_row else 0
+    conn.close()
+    
+    if other_uses == 0:
+        import time
+        # Ses dosyasını silmeyi 5 kez tekrarlı olarak deneriz (Windows dosya kilitlerine karşı dirençli)
+        audio_deleted = False
+        for attempt in range(5):
+            try:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    print(f"[DELETE] Ses dosyası diskten silindi (Deneme {attempt+1}): {file_path}")
+                    audio_deleted = True
+                    break
+            except Exception as e:
+                print(f"[DELETE WARNING] Ses dosyası silinirken geçici kilit engeli (Deneme {attempt+1}): {e}")
+                time.sleep(0.5)
+        
+        if not audio_deleted and os.path.exists(file_path):
+            print(f"[DELETE ERROR] Ses dosyası tüm denemelere rağmen silinemedi (Dosya kilitli): {file_path}")
+            
+        # JSON transkript dosyalarını silmeyi deneriz (Windows dosya kilitlerine karşı dirençli)
+        try:
+            from db import DATA_DIR
+            TRANSCRIPT_DIR = DATA_DIR / "raw"
+            if file_path:
+                file_stem_no_ext = Path(file_path).stem
+                potential_json_files = [
+                    TRANSCRIPT_DIR / f"{file_stem_no_ext}.json",
+                    TRANSCRIPT_DIR / f"{file_stem_no_ext}_result.json",
+                    TRANSCRIPT_DIR / f"{file_name}.json",
+                    TRANSCRIPT_DIR / f"{recording_id}_result.json",
+                ]
+                for json_path in potential_json_files:
+                    if json_path.exists():
+                        for attempt in range(5):
+                            try:
+                                os.remove(json_path)
+                                print(f"[DELETE] Transkript JSON dosyası diskten silindi: {json_path}")
+                                break
+                            except Exception as json_err:
+                                print(f"[DELETE WARNING] JSON silinirken kilit engeli (Deneme {attempt+1}): {json_err}")
+                                time.sleep(0.3)
+        except Exception as e:
+            print(f"[DELETE ERROR] Transkript JSON temizlenirken hata: {e}")
+            
+    # 4. Qdrant referanslarını temizleme kontrolü (Akıllı Yeniden Yükleme Kontrolü)
+    if force_delete_qdrant:
+        try:
+            from vector_service import get_vector_service
+            from qdrant_client.http.models import Filter, FieldCondition, MatchValue
+            service = get_vector_service()
+            service.client.delete(
+                collection_name=service.collection_name,
+                points_selector=Filter(
+                    must=[
+                        FieldCondition(
+                            key="recording_id",
+                            match=MatchValue(value=recording_id)
+                        )
+                    ]
+                )
+            )
+            print(f"[DELETE] Yeniden yukleme nedeniyle Qdrant'tan recording_id={recording_id} olan eski ses izleri silindi.")
+        except Exception as e:
+            print(f"[DELETE WARNING] Qdrant'tan eski referanslar silinirken hata: {e}")
+    else:
+        print(f"[DELETE] Vektörlerin kalıcılığı gereği Qdrant'taki recording_id={recording_id} olan ses izleri silinmedi (Qdrant'ta tutuldu).")
+        
+    return True, "Kayıt başarıyla silindi."
+
+
 # --- DIARIZATION RUNS (ANALİZLER) İŞLEMLERİ ---
 
 def add_diarization_run(recording_id, model_name="whisper-x", model_version="v3", language="tr"):
@@ -81,7 +184,17 @@ def add_speaker_segment(run_id, data):
 def get_segments_by_run(run_id):
     conn = get_connection()
     cur = conn.cursor()
-    rows = cur.execute("SELECT * FROM speaker_segments WHERE diarization_run_id = ? ORDER BY start_time", (run_id,)).fetchall()
+    query = """
+        SELECT s.*, 
+               p1.full_name as verified_person_name,
+               p2.full_name as auto_person_name
+        FROM speaker_segments s
+        LEFT JOIN persons p1 ON s.verified_person_id = p1.id
+        LEFT JOIN persons p2 ON s.auto_person_id = p2.id
+        WHERE s.diarization_run_id = ? 
+        ORDER BY s.start_time
+    """
+    rows = cur.execute(query, (run_id,)).fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
@@ -91,7 +204,7 @@ def get_segment(segment_id):
     cur = conn.cursor()
     # Join yaparak ses yolunu da alıyoruz
     row = cur.execute("""
-        SELECT s.*, r.file_path 
+        SELECT s.*, r.file_path, d.recording_id 
         FROM speaker_segments s
         JOIN diarization_runs d ON s.diarization_run_id = d.id
         JOIN recordings r ON d.recording_id = r.id
@@ -133,15 +246,27 @@ def get_person_by_id(person_id):
 
 # --- VERIFICATION & VOICE SAMPLES ---
 
-def update_segments_by_label(run_id, old_label, person_id, person_name):
-    """Bir kayıttaki belirli bir etikete sahip tüm segmentleri bir kişiyle eşleştirir."""
+def update_segments_by_label(run_id, old_label, person_id, person_name, score=1.0):
+    """Bir kayıttaki belirli bir etikete sahip tüm segmentleri otomatik öneri (auto_matched) olarak işaretler."""
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
         UPDATE speaker_segments 
-        SET verified_person_id = ?, speaker_label = ?, verification_status = 'verified'
+        SET auto_person_id = ?, auto_match_score = ?, verification_status = 'auto_matched', verified_person_id = NULL
+        WHERE diarization_run_id = ? AND speaker_label = ? AND (verified_person_id IS NULL OR verification_status != 'verified')
+    """, (person_id, score, run_id, old_label))
+    conn.commit()
+    conn.close()
+
+def update_segments_by_label_manual(run_id, old_label, person_id, person_name=None):
+    """Bir kayıttaki belirli bir etikete sahip tüm segmentleri manuel doğrulanmış (verified) olarak işaretler."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE speaker_segments 
+        SET verified_person_id = ?, verification_status = 'verified'
         WHERE diarization_run_id = ? AND speaker_label = ?
-    """, (person_id, person_name, run_id, old_label))
+    """, (person_id, run_id, old_label))
     conn.commit()
     conn.close()
 
@@ -179,6 +304,70 @@ def get_latest_run_id(recording_id):
     conn.close()
     return row['id'] if row else None
 
+# --- KONUŞMACI ONAYLAMA & DÜZENLEME & OTOMATİK EŞLEŞTİRME ---
+
+def update_segment_auto_match(segment_id, person_id, score, status):
+    """Otomatik tarama (Auto-Scan) sonucunda bir segmentin eşleşme verilerini günceller."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE speaker_segments 
+        SET auto_person_id = ?, auto_match_score = ?, verification_status = ?
+        WHERE id = ?
+    """, (person_id, score, status, segment_id))
+    conn.commit()
+    conn.close()
+
+def confirm_segment(segment_id):
+    """Otomatik eşleşen konuşmacıyı onaylar (verified_person_id güncellenir)."""
+    conn = get_connection()
+    cur = conn.cursor()
+    
+    # 1. Otomatik eşleşen kişi ID'sini al
+    seg = cur.execute("SELECT auto_person_id FROM speaker_segments WHERE id = ?", (segment_id,)).fetchone()
+    if not seg or not seg['auto_person_id']:
+        conn.close()
+        return False, "Segment veya otomatik eşleşen kişi bulunamadı."
+        
+    person_id = seg['auto_person_id']
+    
+    # 2. Kişinin varlığını kontrol et
+    person = cur.execute("SELECT full_name FROM persons WHERE id = ?", (person_id,)).fetchone()
+    if not person:
+        conn.close()
+        return False, "Eşleşen kişi bulunamadı."
+        
+    # 3. Segmenti onayla (speaker_label orijinal haliyle kalır)
+    cur.execute("""
+        UPDATE speaker_segments 
+        SET verified_person_id = ?, verification_status = 'verified'
+        WHERE id = ?
+    """, (person_id, segment_id))
+    conn.commit()
+    conn.close()
+    return True, person_id
+
+def edit_segment_person(segment_id, person_id):
+    """Bir segmentin konuşmacısını manuel olarak değiştirir ve doğrular."""
+    conn = get_connection()
+    cur = conn.cursor()
+    
+    # 1. Kişinin varlığını kontrol et
+    person = cur.execute("SELECT full_name FROM persons WHERE id = ?", (person_id,)).fetchone()
+    if not person:
+        conn.close()
+        return False, "Seçilen kişi bulunamadı."
+        
+    # 2. Segmenti yeni kişi ve 'verified' olarak güncelle (speaker_label orijinal haliyle kalır)
+    cur.execute("""
+        UPDATE speaker_segments 
+        SET verified_person_id = ?, verification_status = 'verified'
+        WHERE id = ?
+    """, (person_id, segment_id))
+    conn.commit()
+    conn.close()
+    return True, person_id
+
 # --- AI ANALYSIS (AI ANALİZLERİ) İŞLEMLERİ ---
 
 def save_ai_analysis(recording_id, analysis_type, result_text):
@@ -212,3 +401,54 @@ def get_analysis_results(recording_id):
     conn.close()
     
     return {row['analysis_type']: row['result_text'] for row in rows}
+
+def delete_person(person_id):
+    """
+    Belirtilen kişiyi sistemden tamamen siler:
+    1. SQLite persons tablosundan kaydı kaldırır.
+    2. SQLite person_voice_samples tablosundaki o kişiye ait referans örneklerini siler.
+    3. SQLite speaker_segments tablosundaki o kişiye ait atamaları 'Bilinmeyen' durumuna sıfırlar.
+    4. Qdrant'tan o kişiye ait tüm ses parmak izlerini (vektörleri) temizler.
+    """
+    # 1. Qdrant'taki ses vektörlerini temizle
+    try:
+        from vector_service import get_vector_service
+        service = get_vector_service()
+        service.delete_speaker_vectors(person_id)
+        print(f"[DELETE PERSON] Qdrant'tan person_id={person_id} olan tüm vektörler silindi.")
+    except Exception as e:
+        print(f"[DELETE PERSON WARNING] Qdrant'tan vektörler silinirken hata: {e}")
+
+    conn = get_connection()
+    # Foreign key'ler için pragma
+    conn.execute("PRAGMA foreign_keys = ON;")
+    cur = conn.cursor()
+
+    try:
+        # 2. SQLite speaker_segments tablosundaki doğrulanmış atamaları sıfırla
+        # verified_person_id = NULL, verification_status = 'Unknown', speaker_label = 'Bilinmeyen' yaparız.
+        # auto_person_id ve auto_match_score alanlarını da temizleriz.
+        cur.execute("""
+            UPDATE speaker_segments 
+            SET verified_person_id = NULL, 
+                verification_status = 'Unknown', 
+                auto_person_id = NULL,
+                auto_match_score = NULL
+            WHERE verified_person_id = ? OR auto_person_id = ?
+        """, (person_id, person_id))
+
+        # 3. SQLite person_voice_samples tablosundaki örnekleri temizle
+        cur.execute("DELETE FROM person_voice_samples WHERE person_id = ?", (person_id,))
+
+        # 4. SQLite persons tablosundan kişiyi sil
+        cur.execute("DELETE FROM persons WHERE id = ?", (person_id,))
+        
+        conn.commit()
+        print(f"[DELETE PERSON] SQLite veritabanından person_id={person_id} başarıyla silindi.")
+        return True, "Kişi başarıyla silindi."
+    except Exception as db_err:
+        conn.rollback()
+        print(f"[DELETE PERSON ERROR] SQLite silme hatası: {db_err}")
+        return False, str(db_err)
+    finally:
+        conn.close()

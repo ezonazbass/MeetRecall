@@ -49,13 +49,40 @@ app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
 @app.post("/upload-audio")
 async def upload_audio(file: UploadFile = File(...)):
     rec_uuid = str(uuid.uuid4())[:8]
-    ext = os.path.splitext(file.filename)[1] or ".wav"
-    saved_filename = f"{rec_uuid}{ext}"
-    saved_path = str(AUDIO_DIR / saved_filename)
-
-    file_bytes = await file.read()
-    with open(saved_path, "wb") as buffer:
-        buffer.write(file_bytes)
+    filename = file.filename
+    ext = os.path.splitext(filename)[1].lower()
+    
+    if ext in ['.mp4', '.mkv', '.avi', '.mov', '.flv', '.m4v', '.webm']:
+        # Bu bir video dosyası. Ses parçacığını .wav olarak çekelim (16kHz, mono)
+        saved_filename = f"{rec_uuid}.wav"
+        saved_path = str(AUDIO_DIR / saved_filename)
+        temp_video_path = str(AUDIO_DIR / f"temp_{filename}")
+        
+        try:
+            file_bytes = await file.read()
+            with open(temp_video_path, "wb") as f:
+                f.write(file_bytes)
+            
+            import subprocess
+            cmd = ['ffmpeg', '-y', '-i', temp_video_path, '-vn', '-acodec', 'pcm_s16le', '-ar', '16000', '-ac', '1', saved_path]
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            
+            if os.path.exists(temp_video_path):
+                os.remove(temp_video_path)
+        except Exception as e:
+            if os.path.exists(temp_video_path):
+                os.remove(temp_video_path)
+            raise HTTPException(status_code=500, detail=f"Video dosyasından ses ayrıştırılamadı (ffmpeg hatası): {e}")
+    else:
+        ext_saved = ext or ".wav"
+        saved_filename = f"{rec_uuid}{ext_saved}"
+        saved_path = str(AUDIO_DIR / saved_filename)
+        try:
+            file_bytes = await file.read()
+            with open(saved_path, "wb") as buffer:
+                buffer.write(file_bytes)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Ses dosyası kaydedilemedi: {e}")
 
     recording_id = storage.add_recording(
         file_name=file.filename,
@@ -68,6 +95,178 @@ async def upload_audio(file: UploadFile = File(...)):
         "filename": saved_filename,
         "status": "uploaded"
     }
+
+@app.post("/upload-diarization")
+async def upload_diarization(audio_file: UploadFile = File(...), json_file: UploadFile = File(...)):
+    """Arayüzden gelen ses ve JSON transkriptini kaydeder ve ingestion pipeline'ını tetikler."""
+    # 1. Ses dosyasını kaydet
+    filename = audio_file.filename
+    ext = os.path.splitext(filename)[1].lower()
+    
+    if ext in ['.mp4', '.mkv', '.avi', '.mov', '.flv', '.m4v', '.webm']:
+        # Video dosyasını .wav formatına dönüştüreceğiz
+        wav_filename = os.path.splitext(filename)[0] + ".wav"
+        audio_path = str(AUDIO_DIR / wav_filename)
+        temp_video_path = str(AUDIO_DIR / f"temp_{filename}")
+        
+        try:
+            audio_bytes = await audio_file.read()
+            with open(temp_video_path, "wb") as f:
+                f.write(audio_bytes)
+            
+            import subprocess
+            # ffmpeg ile videodan sesi .wav olarak çek (16kHz, mono, PCM 16-bit)
+            cmd = ['ffmpeg', '-y', '-i', temp_video_path, '-vn', '-acodec', 'pcm_s16le', '-ar', '16000', '-ac', '1', audio_path]
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            
+            if os.path.exists(temp_video_path):
+                os.remove(temp_video_path)
+            
+            filename = wav_filename
+        except Exception as e:
+            if os.path.exists(temp_video_path):
+                os.remove(temp_video_path)
+            raise HTTPException(status_code=500, detail=f"Video dosyasından ses ayrıştırılamadı (ffmpeg hatası): {e}")
+    else:
+        audio_path = str(AUDIO_DIR / filename)
+        try:
+            audio_bytes = await audio_file.read()
+            with open(audio_path, "wb") as f:
+                f.write(audio_bytes)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Ses dosyası kaydedilemedi: {e}")
+
+    # 2. JSON dosyasını kaydet
+    json_path = TRANSCRIPT_DIR / json_file.filename
+    try:
+        json_bytes = await json_file.read()
+        with open(json_path, "wb") as f:
+            f.write(json_bytes)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"JSON dosyası kaydedilemedi: {e}")
+
+    # 3. Veritabanına kaydı ekle (Mevcut ses adı varsa Clean Slate veritabanında eski run'ı silmek yerine yeni bir run ekleriz)
+    try:
+        import sqlite3
+        from db import get_connection
+        conn = get_connection()
+        cur = conn.cursor()
+        existing = cur.execute("SELECT id FROM recordings WHERE file_name = ?", (filename,)).fetchone()
+        conn.close()
+        if existing:
+            print(f"ℹ️ {filename} zaten recordings tablosunda var. Yeni bir analiz oturumu (run) eklenecek.")
+            recording_id = existing['id']
+            storage.update_recording_status(recording_id, "uploaded")
+        else:
+            recording_id = storage.add_recording(
+                file_name=filename,
+                file_path=audio_path,
+                status="uploaded"
+            )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Veritabanına kayıt eklenirken hata: {e}")
+
+    # 4. Ingestion pipeline'ını bu ses kaydı için anında çalıştır
+    import data_ingestion_service
+    try:
+        success = data_ingestion_service.import_and_process_segments(recording_id, json_path)
+        if success:
+            storage.update_recording_status(recording_id, "completed")
+            
+            # Arka planda ses tanımlamayı (SpeechBrain otomatik tanımlama) tetikle
+            # NOT: identify_speakers içindeki _identification_lock sayesinde pipeline_service
+            # ile çakışma olmaz — aynı anda çalışan ikinci çağrı otomatik atlanır.
+            try:
+                import identify_speakers
+                import threading
+                threading.Thread(target=identify_speakers.run_speaker_identification, name="AutoIdentifyOnUpload", daemon=True).start()
+            except Exception as scan_err:
+                print(f"Otomatik eslestirme tetiklenirken uyari: {scan_err}")
+
+            # ARKA PLANDA OTOMATİK AI ANALİZİ (Token Optimize Edilmiş)
+            # Ses yüklendiğinde özetler otomatik üretilir ve DB'ye kaydedilir.
+            # Kullanıcı arayüzde butona bastığında sonuç anında cache'ten gelir.
+            def _generate_ai_analyses_optimized(rec_id):
+                try:
+                    import time
+                    # NOT: Konuşmacı tanıma (Thread 1) ile eş zamanlı çalışır.
+                    # Beklemeye gerek yok — iki thread birbirinden bağımsızdır.
+                    # clean_transcript_for_llm() zaten mevcut en iyi ismi kullanır
+                    # (verified_person_name > auto_person_name > speaker_label)
+                    import llm_service
+
+                    _run_id = storage.get_latest_run_id(rec_id)
+                    if not _run_id:
+                        print(f"[AI-AutoGen] Kayit #{rec_id} icin run_id bulunamadi, atlaniyor.")
+                        return
+
+                    _segments = storage.get_segments_by_run(_run_id)
+
+                    # TOKEN OPTİMİZASYONU: Transkripti temizleyerek gönder
+                    _full_text = llm_service.clean_transcript_for_llm(_segments)
+
+                    if not _full_text or len(_full_text) < 20:
+                        print(f"[AI-AutoGen] Kayit #{rec_id} metni cok kisa, atlaniyor.")
+                        return
+
+                    # Girdi token sayısını bir kez ölç (her analiz türünde tekrar ölçme)
+                    _input_tokens = llm_service.count_tokens(_full_text)
+                    print(f"[AI-AutoGen] Kayit #{rec_id} — Temizlenmis transkript: {_input_tokens:,} token")
+
+                    _types = ["summary_general", "summary_topic", "risk_assessment", "terms"]
+                    for _atype in _types:
+                        # MÜKERRER ÇAĞRI KORUMASI: Zaten üretilmiş analizi tekrar üretme
+                        existing = storage.get_ai_analysis(rec_id, _atype)
+                        if existing:
+                            is_error = any(x in existing.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"])
+                            if not is_error:
+                                print(f"[AI-AutoGen] {_atype} zaten mevcut (cache) → 0 token harcanarak atlandi.")
+                                continue
+                            else:
+                                print(f"[AI-AutoGen] {_atype} hatali kayit onariliyor...")
+
+                        print(f"[AI-AutoGen] Kayit #{rec_id} icin '{_atype}' uretiliyor...")
+                        try:
+                            # Token limitleri ve loglama llm_service tarafından otomatik uygulanır
+                            result = llm_service.analyze_transcript(_full_text, _atype)
+
+                            is_result_error = any(x in result.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"])
+                            if result and len(result) > 20 and not is_result_error:
+                                storage.save_ai_analysis(rec_id, _atype, result)
+                                print(f"[AI-AutoGen] ✅ {_atype} basariyla kaydedildi.")
+                            else:
+                                print(f"[AI-AutoGen] ❌ {_atype} uretilemedi (API hatasi veya bos sonuc).")
+                        except Exception as llm_err:
+                            print(f"[AI-AutoGen] ❌ {_atype} uretim hatasi: {llm_err}")
+
+                        # RATE LIMIT KORUMASI: API çağrıları arasında 1 sn bekle (gemini-flash için yeterli)
+                        time.sleep(1)
+
+                    # Oturum token raporunu logla
+                    usage = llm_service.get_session_token_usage()
+                    print(f"[AI-AutoGen] Kayit #{rec_id} tamamlandi — "
+                          f"Oturum toplam: {usage['total_input_tokens'] + usage['total_output_tokens']:,} token, "
+                          f"{usage['total_calls']} cagri")
+                except Exception as gen_err:
+                    print(f"[AI-AutoGen] Genel hata: {gen_err}")
+
+            try:
+                threading.Thread(target=_generate_ai_analyses_optimized, args=(recording_id,), name="AIAnalysisOnUpload", daemon=True).start()
+            except Exception as ai_err:
+                print(f"AI analiz thread'i baslatilirken uyari: {ai_err}")
+
+            return {
+                "status": "success",
+                "recording_id": recording_id,
+                "file_name": filename,
+                "message": "Kayıt başarıyla yüklendi ve tüm segmentler işlendi!"
+            }
+        else:
+            storage.update_recording_status(recording_id, "error")
+            raise HTTPException(status_code=500, detail="Segmentlerin işlenmesi ve kesilmesi başarısız oldu.")
+    except Exception as err:
+        storage.update_recording_status(recording_id, "error")
+        raise HTTPException(status_code=500, detail=str(err))
 
 # ----------------------------
 # AUDIO FILE SERVING
@@ -96,9 +295,26 @@ def get_audio(filename: str):
 # RESULT ENDPOINT (Analiz Et, İyileştir ve Kaydet)
 # ----------------------------
 @app.get("/job-result/{recording_id}")
-def job_result(recording_id: int):
+def job_result(recording_id: int, force: bool = False):
+    """Transkripti işler ve DB'ye kaydeder.
+    force=False (varsayılan): Mevcut run varsa onu döner, yeni run OLUŞTURMAZ.
+    force=True: Bilinçli yeniden analiz — yeni run oluşturur (karşılaştırma senaryosu).
+    """
     recording = storage.get_recording(recording_id)
     if not recording: return {"status": "not_found"}
+
+    # MÜKERRER RUN KORUMASI: Mevcut run varsa ve force=False ise, yeni run oluşturma
+    existing_run_id = storage.get_latest_run_id(recording_id)
+    if existing_run_id and not force:
+        segments = storage.get_segments_by_run(existing_run_id)
+        if segments:
+            print(f"[job-result] {recording['file_name']} zaten işlenmiş (Run ID: {existing_run_id}). Mevcut veri döndürülüyor.")
+            return {
+                "status": "success",
+                "file_name": recording["file_name"],
+                "run_id": existing_run_id,
+                "message": "Mevcut transkript verisi kullanıldı. Yeniden işlemek için ?force=true ekleyin."
+            }
 
     # Ham JSON dosyasını ara (Farklı isimlendirme formatlarını destekle)
     file_path = Path(recording['file_path'])
@@ -117,7 +333,7 @@ def job_result(recording_id: int):
     if not result_json:
         return {"status": "error", "message": f"Transcript JSON bulunamadı: {file_path.stem}"}
 
-    # 1. İşlem Kaydı Aç (Diarization Run)
+    # 1. İşlem Kaydı Aç (Diarization Run) — Sadece force=True veya henüz run yoksa
     run_id = storage.add_diarization_run(recording_id=recording_id)
 
     import data_ingestion_service
@@ -137,20 +353,20 @@ def job_result(recording_id: int):
 
     # 4. DURUMU GÜNCELLE
     storage.update_recording_status(recording_id, "completed")
-    print(f"✨ {recording['file_name']} transkript işleme başarıyla TAMAMLANDI.")
+    print(f"✨ {recording['file_name']} transkript işleme başarıyla TAMAMLANDI (Yeni Run ID: {run_id}).")
 
     return {
         "status": "success",
         "file_name": recording["file_name"],
         "run_id": run_id,
-        "message": "Transkript DB'ye işlendi. AI özetleri için generate_summaries.py çalıştırın."
+        "message": "Transkript DB'ye işlendi." + (" (Yeni run oluşturuldu — karşılaştırma modu)" if force else "")
     }
 
-@app.post("/analyze/{recording_id}")
+@app.get("/analyze/{recording_id}")
 async def analyze_recording(recording_id: int, type: str = "summary_general"):
     analysis_type = type
     
-    # 1. Önce veritabanında bu analiz var mı diye bak (Caching)
+    # 1. Önce veritabanında bu analiz var mı diye bak (Caching — 0 token harcanır)
     existing_result = storage.get_ai_analysis(recording_id, analysis_type)
     if existing_result:
         return {"status": "success", "result": existing_result, "cached": True}
@@ -167,15 +383,16 @@ async def analyze_recording(recording_id: int, type: str = "summary_general"):
         
     segments = storage.get_segments_by_run(run_id)
     
-    # 4. Tüm metni birleştir (Speaker bazlı)
-    full_text = "\n".join([f"{s['speaker_label']}: {s['transcript_text']}" for s in segments])
-    
+    # 4. TOKEN OPTİMİZASYONU: Transkripti temizleyerek gönder
     import llm_service
-    # 5. Gemini'ye gönder
+    full_text = llm_service.clean_transcript_for_llm(segments)
+    
+    # 5. Gemini'ye gönder (token limitleri llm_service tarafından uygulanır)
     result = llm_service.analyze_transcript(full_text, analysis_type)
     
-    # 6. Sonucu veritabanına kaydet
-    if result and not result.startswith("Analiz hatası") and not result.startswith("Yapay zeka"):
+    # 6. Sonucu veritabanına kaydet (hata mesajlarını kaydetme)
+    is_error = any(x in result.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"])
+    if result and len(result) > 20 and not is_error:
         storage.save_ai_analysis(recording_id, analysis_type, result)
     
     return {"status": "success", "result": result, "cached": False}
@@ -216,14 +433,41 @@ def recording_detail(recording_id: int):
         if cached:
             ai_results[t] = cached
             
+    # Arka planda aktif tarama var mı kontrol et
+    auto_scan_active = any(
+        t.name and "AutoScan" in t.name 
+        for t in threading.enumerate() 
+        if t.is_alive()
+    )
+            
     return {
         "id": recording_id,
         "file_name": recording["file_name"],
         "status": recording["status"],
         "duration": recording["duration_seconds"],
         "segments": segments,
-        "ai_results": ai_results
+        "ai_results": ai_results,
+        "auto_scan_active": auto_scan_active
     }
+
+@app.delete("/recording/{recording_id}")
+def delete_recording_endpoint(recording_id: int):
+    success, message = storage.delete_recording(recording_id)
+    if not success:
+        raise HTTPException(status_code=404, detail=message)
+    return {"status": "success", "message": message}
+
+
+@app.delete("/person/{person_id}")
+def delete_person_endpoint(person_id: int):
+    """Kişiyi SQLite ve Qdrant'tan tamamen temizleyen manuel silme uç noktası."""
+    success, message = storage.delete_person(person_id)
+    if not success:
+        raise HTTPException(status_code=500, detail=message)
+    return {"status": "success", "message": message}
+
+
+
 
 
 # ----------------------------
@@ -398,25 +642,9 @@ def sync_recordings(background: bool = True):
     return {"status": "success", "synced_count": synced_count}
 
 def import_segments_to_db(recording_id, json_path):
-    """JSON içeriğini speaker_segments tablosuna aktarır."""
-    import json
-    try:
-        with open(json_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            
-        run_id = storage.add_diarization_run(recording_id)
-        
-        segments = data.get('segments', data.get('result', []))
-        for s in segments:
-            storage.add_speaker_segment(run_id, {
-                'speaker_label': s.get('speaker', 'UNKNOWN'),
-                'start_time': s.get('start', 0),
-                'end_time': s.get('end', 0),
-                'transcript_text': s.get('text', ''),
-                'confidence': s.get('confidence', 1.0)
-            })
-    except Exception as e:
-        print(f"Segment import error: {e}")
+    """JSON içeriğini speaker_segments tablosuna aktarır (konuşmacıları birleştirerek)."""
+    import data_ingestion_service
+    return data_ingestion_service.import_and_process_segments(recording_id, json_path)
 
 @app.get("/global-stats")
 def global_stats():
@@ -504,10 +732,12 @@ async def chat_with_recording(recording_id: int, payload: dict):
         return {"status": "error", "message": "Henüz transkript verisi yok."}
 
     segments = storage.get_segments_by_run(run_id)
-    full_text = "\n".join([f"{s['speaker_label']}: {s['transcript_text']}" for s in segments])
-
+    
+    # TOKEN OPTİMİZASYONU: Transkripti temizleyerek gönder
     import llm_service
-    # 3. Gemini'ye sor
+    full_text = llm_service.clean_transcript_for_llm(segments)
+
+    # 3. Gemini'ye sor (token limitleri llm_service tarafından uygulanır)
     answer = llm_service.ask_question_about_transcript(full_text, question)
 
     return {"answer": answer}
@@ -532,6 +762,7 @@ def get_unidentified_segments():
         JOIN diarization_runs d ON s.diarization_run_id = d.id
         JOIN recordings r ON d.recording_id = r.id
         WHERE s.verified_person_id IS NULL
+        AND s.auto_person_id IS NULL
         AND (s.speaker_label LIKE '%Bilinmeyen%' OR s.speaker_label LIKE 'SPEAKER_%')
         ORDER BY r.file_name, s.speaker_label, s.start_time
     """
@@ -597,13 +828,113 @@ def batch_identify(payload: dict):
         )
         if not success:
             raise HTTPException(status_code=500, detail=message)
+            
         return {"status": "success", "message": message}
     else:
-        # Sadece DB'deki label'ı güncelle (ses parmak izi oluşturmadan)
+        # DB'ye kişiyi ekle
         person_id = storage.add_person(full_name=person_name)
-        storage.update_segments_by_label(run_id, speaker_label, person_id, person_name)
-        return {"status": "success", "message": f"{person_name} olarak atandı."}
+        
+        # Hızlı etiket yayılımı (Acoustic Cross-Validation kaldırıldı)
+        storage.update_segments_by_label_manual(run_id, speaker_label, person_id, person_name)
+        
+        return {
+            "status": "success", 
+            "message": f"{person_name} başarıyla atandı."
+        }
+
+
+@app.post("/segment/{segment_id}/confirm")
+def confirm_segment_endpoint(segment_id: int):
+    """
+    Arayüzden 'Onayla' butonuna basıldığında çalışır.
+    1. SQLite'ta verification_status → 'verified' yapar
+    2. Akustik Çapraz Doğrulama ve Güvenli Yayılım Tetikler!
+    """
+    # 0. Güncellenmeden önce segmentin mevcut bilgilerini al
+    seg = storage.get_segment(segment_id)
+    if not seg:
+        raise HTTPException(status_code=404, detail="Segment bulunamadı.")
+    
+    old_label = seg.get('speaker_label')
+    run_id = seg.get('diarization_run_id')
+    
+    # 1. SQLite Güncelleme: auto_person_id → verified_person_id, status → 'verified'
+    success, result = storage.confirm_segment(segment_id)
+    if not success:
+        raise HTTPException(status_code=400, detail=result)
+    
+    person_id = result  # confirm_segment başarılıysa person_id döner
+    person = storage.get_person_by_id(person_id)
+    actual_name = person['full_name'] if person else "Doğrulanmış"
+    
+    # 1b. Aynı etiketli tüm segmentleri SQLite üzerinde hızlıca doğrula (Etiket bazlı hızlı yayılım)
+    if old_label and run_id:
+        storage.update_segments_by_label_manual(run_id, old_label, person_id, actual_name)
+        
+    # 2. Kalite Kapısı: Sadece tıklanan segment için parmak izi kontrolü ve Qdrant kaydı
+    import quality_gate
+    gate_result = quality_gate.quality_gate_and_feedback(segment_id, person_id)
+    
+    return {
+        "status": "success",
+        "message": "Segment onaylandı ve tüm gruba hızlıca yayıldı.",
+        "verification_status": "verified",
+        "quality_gate": gate_result
+    }
+
+
+@app.post("/segment/{segment_id}/edit")
+def edit_segment_endpoint(segment_id: int, payload: dict):
+    """
+    Arayüzden 'Düzenle' veya 'Kişi Ata' yapıldığında çalışır.
+    Kullanıcının seçtiği yeni kişi ile günceller.
+    1. SQLite'ta verified_person_id → yeni veya oluşturulan person_id, status → 'verified' yapar.
+    2. Akustik Çapraz Doğrulama ve Güvenli Yayılım Tetikler!
+    """
+    person_id = payload.get("person_id")
+    person_name = payload.get("person_name")
+    
+    if not person_id and not person_name:
+        raise HTTPException(status_code=400, detail="person_id veya person_name gereklidir.")
+    
+    # 0. Güncellenmeden önce segmentin mevcut bilgilerini al (Aynı label yayılımı için)
+    seg = storage.get_segment(segment_id)
+    if not seg:
+        raise HTTPException(status_code=404, detail="Segment bulunamadı.")
+    
+    old_label = seg.get('speaker_label')
+    run_id = seg.get('diarization_run_id')
+    
+    # İsim verilmişse veritabanından al veya oluştur
+    if person_name:
+        person_name = person_name.strip()
+        if not person_name:
+            raise HTTPException(status_code=400, detail="Geçersiz isim.")
+        person_id = storage.add_person(full_name=person_name)
+    # 1. SQLite Güncelleme (Bu segmenti doğrulanmış yapar)
+    success, result = storage.edit_segment_person(segment_id, person_id)
+    if not success:
+        raise HTTPException(status_code=500, detail="Segment güncellenemedi.")
+        
+    person = storage.get_person_by_id(person_id)
+    actual_name = person['full_name'] if person else person_name
+    
+    # 1b. Aynı etiketli tüm segmentleri SQLite üzerinde hızlıca doğrula (Etiket bazlı hızlı yayılım)
+    if old_label and run_id:
+        storage.update_segments_by_label_manual(run_id, old_label, person_id, actual_name)
+        
+    # 2. Kalite Kapısı: Sadece tıklanan segment için parmak izi kontrolü ve Qdrant kaydı
+    import quality_gate
+    gate_result = quality_gate.quality_gate_and_feedback(segment_id, person_id)
+    
+    return {
+        "status": "success",
+        "message": "Segment düzenlendi ve tüm gruba hızlıca yayıldı.",
+        "verification_status": "verified",
+        "quality_gate": gate_result
+    }
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)

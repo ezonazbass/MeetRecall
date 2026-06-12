@@ -15,9 +15,32 @@ class VectorService:
         self.db_path = DATA_DIR / "vector_db"
         self.db_path.mkdir(parents=True, exist_ok=True)
         
-        # Qdrant Client (Lazy load is not strictly necessary here but good for consistency)
+        # Qdrant Client (Bulut vs Yerel Mod Tercihi)
         from qdrant_client import QdrantClient
-        self.client = QdrantClient(path=str(self.db_path))
+        from dotenv import load_dotenv
+        load_dotenv()
+        
+        qdrant_url = os.getenv("QDRANT_URL")
+        qdrant_api_key = os.getenv("QDRANT_API_KEY")
+        
+        # Eğer bulut bilgileri girilmişse ve varsayılan değerde kalmamışsa
+        if qdrant_url and qdrant_api_key and qdrant_api_key != "BURAYA_QDRANT_API_KEY_YAZILACAK":
+            print(f"[VECTOR] Qdrant Cloud baglantisi kuruluyor (URL: {qdrant_url})...")
+            try:
+                self.client = QdrantClient(
+                    url=qdrant_url,
+                    api_key=qdrant_api_key,
+                )
+                # Bağlantıyı test et
+                self.client.get_collections()
+                print("[VECTOR] Qdrant Cloud baglantisi basariyla kuruldu ve dogrulandi.")
+            except Exception as e:
+                print(f"[ERROR] Qdrant Cloud'a baglanirken hata olustu: {e}")
+                print("[ERROR] Lütfen internet baglantinizi ve API Key bilginizi kontrol edin.")
+                raise e
+        else:
+            print(f"[VECTOR] UYARI: Qdrant Cloud API anahtari eksik. Yerel disk modunda calisiliyor (Yol: {self.db_path})...")
+            self.client = QdrantClient(path=str(self.db_path))
         
         self._ensure_collection()
         self.model = None # Model ilk kullanımda yüklenecek
@@ -38,7 +61,7 @@ class VectorService:
         if self.model is not None:
             return
 
-        print("--- 🧠 AI Modeli Yukleniyor (Bu islem zaman alabilir) ---")
+        print("--- [VECTOR] AI Modeli Yukleniyor (Bu islem zaman alabilir) ---")
         import torch
         from speechbrain.inference.speaker import EncoderClassifier
         from huggingface_hub import snapshot_download
@@ -68,7 +91,7 @@ class VectorService:
             savedir=str(model_dir),
             overrides={"pretrained_path": str(model_dir)}
         )
-        print("--- ✅ Model basariyla yuklendi. ---")
+        print("--- [VECTOR] Model basariyla yuklendi. ---")
 
     def get_embedding(self, audio_data):
         self._load_model()
@@ -105,13 +128,21 @@ class VectorService:
             print(f"Embedding hatasi: {e}")
             return None
 
-    def upsert_speaker(self, person_id, person_name, vector, metadata=None):
+    def upsert_speaker(self, person_id, person_name, vector, payload=None):
         from qdrant_client.http.models import PointStruct
         point_id = str(uuid.uuid4())
-        payload = {"person_id": person_id, "person_name": person_name, "metadata": metadata or {}}
+        
+        # Standart ve düz (flat) payload yapısı
+        full_payload = {
+            "person_id": person_id,
+            "person_name": person_name
+        }
+        if payload:
+            full_payload.update(payload)
+            
         self.client.upsert(
             collection_name=self.collection_name,
-            points=[PointStruct(id=point_id, vector=vector, payload=payload)]
+            points=[PointStruct(id=point_id, vector=vector, payload=full_payload)]
         )
         return point_id
 
@@ -132,6 +163,20 @@ class VectorService:
                     "score": round(res.score, 4)
                 })
         return hits
+
+    def delete_speaker_vectors(self, person_id):
+        from qdrant_client.http.models import Filter, FieldCondition, MatchValue
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=Filter(
+                must=[
+                    FieldCondition(
+                        key="person_id",
+                        match=MatchValue(value=person_id)
+                    )
+                ]
+            )
+        )
 
 _vector_service = None
 def get_vector_service():

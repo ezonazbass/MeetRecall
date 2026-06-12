@@ -16,6 +16,41 @@ from db import DATA_DIR, get_connection
 AUDIO_DIR = DATA_DIR / "audio"
 TRANSCRIPT_DIR = DATA_DIR / "raw"
 
+# --- 🛠️ YARDIMCI SÜRE BULMA FONKSİYONLARI ---
+
+def get_audio_duration(file_path):
+    """Ses dosyasının süresini librosa veya soundfile/torchaudio kullanarak hesaplar."""
+    try:
+        import librosa
+        return librosa.get_duration(path=file_path)
+    except Exception as e:
+        print(f"[Ingestion] librosa get_duration hatasi: {e}")
+    try:
+        import soundfile as sf
+        info = sf.info(file_path)
+        return info.duration
+    except Exception as e:
+        print(f"[Ingestion] soundfile get_duration hatasi: {e}")
+    try:
+        import torchaudio
+        info = torchaudio.info(file_path)
+        return info.num_frames / info.sample_rate
+    except Exception as e:
+        print(f"[Ingestion] torchaudio get_duration hatasi: {e}")
+    return None
+
+def get_json_last_segment_end(json_path):
+    """JSON dosyasındaki son segmentin bitiş süresini (end) döner."""
+    try:
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        segments = data.get("segments", data.get("result", []))
+        if segments:
+            return segments[-1].get("end", 0)
+    except Exception as e:
+        print(f"[Ingestion] JSON süresi okunamadı: {e}")
+    return None
+
 # --- 🛠️ İŞLEME (PROCESSOR) MANTIĞI ---
 
 def merge_same_speaker_segments(segments, min_duration=0.0):
@@ -53,7 +88,7 @@ def process_whisper_json(result_path):
     JSON verisini okur ve konuşmacıları birleştirir.
     Eski processor.py dosyasının görevini üstlenir.
     """
-    print(f"📄 İşleme Başladı: {os.path.basename(result_path)}")
+    print(f"[Ingestion] Isleme Basladi: {os.path.basename(result_path)}")
     try:
         if not os.path.exists(result_path):
             return []
@@ -77,13 +112,13 @@ def process_whisper_json(result_path):
 
         return merged
     except Exception as e:
-        print(f"❌ İşleme hatası: {e}")
+        print(f"[Ingestion] Isleme hatasi: {e}")
         return []
 
 # --- 🚀 İÇERİ AKTARMA (IMPORT) MANTIĞI ---
 
 def sync_recordings_simple():
-    """Sadece dosyaları tarayıp veritabanına ekler."""
+    """Sadece dosyaları tarayıp veritabanına ekler (süre bilgisini hesaplayarak)."""
     conn = get_connection()
     cur = conn.cursor()
     existing_files = [row['file_name'] for row in cur.execute("SELECT file_name FROM recordings").fetchall()]
@@ -92,7 +127,8 @@ def sync_recordings_simple():
     for f in AUDIO_DIR.iterdir():
         if f.is_file() and f.suffix.lower() in ['.wav', '.mp3', '.m4a']:
             if f.name not in existing_files:
-                storage.add_recording(file_name=f.name, file_path=str(f.absolute()), status="uploaded")
+                duration = get_audio_duration(str(f.absolute()))
+                storage.add_recording(file_name=f.name, file_path=str(f.absolute()), duration_seconds=duration, status="uploaded")
                 synced_count += 1
     conn.commit()
     conn.close()
@@ -117,12 +153,12 @@ def import_and_process_segments(recording_id, json_path):
 
 def run_ingestion_pipeline():
     """Tüm içeri aktarma ve işleme sürecini yönetir."""
-    print("\n--- 📥 VERİ KABUL SERVİSİ BAŞLATILDI ---")
+    print("\n--- VERI KABUL SERVISI BASLATILDI ---")
     
     # 1. Yeni sesleri bul (Veritabanında olmayanlar)
     new_files = sync_recordings_simple()
     if new_files > 0:
-        print(f"✅ {new_files} yeni ses dosyası kütüphaneye eklendi.")
+        print(f"[Ingestion] {new_files} yeni ses dosyasi kutuphaneye eklendi.")
     
     # 2. İşlenmeyi bekleyenleri bul
     recs = storage.get_all_recordings()
@@ -130,38 +166,67 @@ def run_ingestion_pipeline():
     pending = [r for r in recs if r['status'] == 'uploaded']
     
     if not pending:
-        print("✨ İşlenecek yeni kayıt bulunamadı.")
+        print("[Ingestion] Islenecek yeni kayit bulunamadi.")
         return
 
     for r in pending:
         # ÖNEMLİ KONTROL: Zaten bir run'ı var mı? (Mükerrer işlemi engelle)
         existing_run = storage.get_latest_run_id(r['id'])
         if existing_run:
-            print(f"ℹ️ {r['file_name']} zaten işlenmiş (Run ID: {existing_run}). Durum güncelleniyor.")
+            print(f"[Ingestion] {r['file_name']} zaten islenmis (Run ID: {existing_run}). Durum guncelleniyor.")
             storage.update_recording_status(r['id'], "completed")
             continue
 
-        print(f"🚀 İşleniyor: {r['file_name']}")
+        print(f"[Ingestion] Isleniyor: {r['file_name']}")
         
         file_stem = Path(r['file_name']).stem
-        # Daha esnek JSON arama (recording.json veya recording.wav.json)
+        # Birebir tam eşleşme (strict matching)
         json_path = TRANSCRIPT_DIR / f"{file_stem}.json"
         if not json_path.exists():
             json_path = TRANSCRIPT_DIR / f"{r['file_name']}.json"
         
         if json_path.exists():
-            if import_and_process_segments(r['id'], json_path):
-                storage.update_recording_status(r['id'], "completed")
-                print(f"✅ {r['file_name']} başarıyla veritabanına işlendi.")
+            # Süre Kontrolü (Duration Verification)
+            audio_duration = r['duration_seconds']
+            if audio_duration is None:
+                audio_duration = get_audio_duration(r['file_path'])
+                if audio_duration is not None:
+                    # Veritabanına da süreyi kaydet
+                    try:
+                        conn = get_connection()
+                        cur = conn.cursor()
+                        cur.execute("UPDATE recordings SET duration_seconds = ? WHERE id = ?", (audio_duration, r['id']))
+                        conn.commit()
+                        conn.close()
+                    except Exception as db_err:
+                        print(f"[Ingestion] Sure guncelleme hatasi: {db_err}")
+                
+            json_duration = get_json_last_segment_end(json_path)
+            
+            is_valid = True
+            if audio_duration is not None and json_duration is not None:
+                diff = abs(audio_duration - json_duration)
+                if diff > 15.0:
+                    is_valid = False
+                    print(f"[Ingestion WARNING] Süre uyuşmazlığı tespit edildi! Ses Süresi: {audio_duration:.1f}s, JSON Süresi: {json_duration:.1f}s. Dosya: {r['file_name']}")
+            
+            if is_valid:
+                if import_and_process_segments(r['id'], json_path):
+                    storage.update_recording_status(r['id'], "completed")
+                    print(f"[Ingestion] {r['file_name']} basariyla veritabanina islendi.")
+                else:
+                    storage.update_recording_status(r['id'], "error")
+                    print(f"[Ingestion] {r['file_name']} islenirken hata olustu.")
             else:
-                storage.update_recording_status(r['id'], "error")
-                print(f"❌ {r['file_name']} işlenirken hata oluştu.")
+                storage.update_recording_status(r['id'], "duration_mismatch")
+                print(f"[Ingestion] {r['file_name']} süre uyuşmazlığı nedeniyle atlandı.")
         else:
             # Durumu değiştiriyoruz ki her açılışta tekrar denemesin
             storage.update_recording_status(r['id'], "missing_json")
-            print(f"⚠️ {r['file_name']} için .json dosyası bulunamadı. Atlanıyor.")
+            print(f"[Ingestion] {r['file_name']} icin .json dosyasi bulunamadi. Atlaniyor.")
 
-    print("--- 🎉 İŞLEM TAMAMLANDI ---\n")
+    print("--- ISLEM TAMAMLANDI ---\n")
 
 if __name__ == "__main__":
     run_ingestion_pipeline()
+

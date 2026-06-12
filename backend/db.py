@@ -27,7 +27,7 @@ def init_db():
             file_path TEXT NOT NULL,
             duration_seconds REAL,
             status TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
         )
     """)
 
@@ -38,7 +38,7 @@ def init_db():
             recording_id INTEGER NOT NULL,
             analysis_type TEXT NOT NULL,
             result_text TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
             UNIQUE(recording_id, analysis_type),
             FOREIGN KEY (recording_id) REFERENCES recordings (id) ON DELETE CASCADE
         )
@@ -52,7 +52,7 @@ def init_db():
             model_name TEXT,
             model_version TEXT,
             language TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
             FOREIGN KEY (recording_id) REFERENCES recordings (id) ON DELETE CASCADE
         )
     """)
@@ -84,7 +84,7 @@ def init_db():
             full_name TEXT NOT NULL UNIQUE,
             department TEXT,
             notes TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
         )
     """)
 
@@ -97,7 +97,7 @@ def init_db():
             qdrant_point_id TEXT,
             sample_quality REAL,
             is_active INTEGER DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
             FOREIGN KEY (person_id) REFERENCES persons (id) ON DELETE CASCADE,
             FOREIGN KEY (segment_id) REFERENCES speaker_segments (id) ON DELETE SET NULL
         )
@@ -110,7 +110,7 @@ def init_db():
             segment_id INTEGER NOT NULL,
             assigned_person_id INTEGER NOT NULL,
             assigned_by TEXT,
-            assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            assigned_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
             note TEXT,
             FOREIGN KEY (segment_id) REFERENCES speaker_segments (id) ON DELETE CASCADE,
             FOREIGN KEY (assigned_person_id) REFERENCES persons (id) ON DELETE CASCADE

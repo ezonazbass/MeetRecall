@@ -24,6 +24,56 @@
             --border: #e2e8f0;
         }
 
+        /* --- PREMIUM TOAST NOTIFICATIONS --- */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 320px;
+            max-width: 450px;
+            transform: translateY(-20px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: auto;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast-success {
+            border-left: 4px solid #10b981;
+        }
+
+        .toast-error {
+            border-left: 4px solid #ef4444;
+        }
+
+        .toast-info {
+            border-left: 4px solid #3b82f6;
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -430,6 +480,52 @@
     <script>
         const API = "http://127.0.0.1:8000";
         let recordingsCache = [];
+        let globalAutoScanActive = false;
+
+        function showToast(message, type = 'success') {
+            let container = document.getElementById('toastContainer');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toastContainer';
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+            
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let icon = 'fa-info-circle';
+            let iconColor = '#3b82f6';
+            if (type === 'success') {
+                icon = 'fa-check-circle';
+                iconColor = '#10b981';
+            } else if (type === 'error') {
+                icon = 'fa-exclamation-circle';
+                iconColor = '#ef4444';
+            }
+            
+            toast.innerHTML = `
+                <i class="fas ${icon}" style="color: ${iconColor}; font-size: 1.1rem;"></i>
+                <div style="flex: 1;">${message}</div>
+                <button onclick="this.parentElement.remove()" style="background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; font-size: 0.8rem; padding-left: 10px; outline: none;"><i class="fas fa-times"></i></button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Force reflow
+            toast.offsetHeight;
+            
+            // Show toast
+            toast.classList.add('show');
+            
+            // Auto remove after 3.5s
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 400);
+            }, 3500);
+        }
 
         function formatTime(seconds) {
             if (!seconds) return "0 sn";
@@ -583,6 +679,7 @@
                         </div>
 
                     </div>
+                    </div>
                 `;
                 initDashboardCharts(stats);
             } catch (err) {
@@ -703,39 +800,6 @@
 
 
         // --- KAYITLAR LİSTESİ (SPLIT VIEW) ---
-        async function runAI(type, event) {
-            if (!currentRecordingId) return;
-
-            const e = event || window.event;
-            const btn = e ? e.currentTarget : null;
-            let originalHtml = "";
-            if (btn) {
-                originalHtml = btn.innerHTML;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Bekleyin...';
-                btn.disabled = true;
-            }
-
-            try {
-                const res = await fetch(`${API}/analyze/${currentRecordingId}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: type })
-                });
-                const data = await res.json();
-
-                if (data.status === "success") {
-                    showAnalysisModal(data.result);
-                } else {
-                    alert("Uyarı: " + data.message);
-                }
-            } catch (error) {
-                console.error("Analiz hatası:", error);
-                alert("Yapay zeka analizi sırasında bir hata oluştu.");
-            } finally {
-                btn.innerHTML = originalHtml;
-                btn.disabled = false;
-            }
-        }
 
         function toggleChat() {
             const chatWindow = document.getElementById('chatWindow');
@@ -815,6 +879,98 @@
             `;
         }
 
+        function openUploadModal() {
+            let modal = document.getElementById('uploadModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'uploadModal';
+                modal.style = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.75); backdrop-filter: blur(10px); z-index:1100; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.3s ease-out;";
+                document.body.appendChild(modal);
+            }
+            modal.style.display = 'flex';
+            modal.innerHTML = `
+                <div style="background:white; width:90%; max-width:550px; border-radius:32px; padding:2.5rem; position:relative; box-shadow:0 30px 60px rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.25);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom:1px solid #f1f5f9; padding-bottom:1rem;">
+                        <h3 style="font-weight:800; color:var(--bg-dark); font-size:1.3rem; display:flex; align-items:center; gap:10px;"><i class="fas fa-cloud-upload-alt" style="color:var(--primary-dark);"></i> Yeni Analiz Yükle</h3>
+                        <button onclick="closeUploadModal()" style="background:#f1f5f9; border:none; width:40px; height:40px; border-radius:12px; cursor:pointer; color:#64748b; transition:0.2s;"><i class="fas fa-times"></i></button>
+                    </div>
+                    <form id="uploadForm" onsubmit="handleUploadSubmit(event)" style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <div>
+                            <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-light); text-transform:uppercase; margin-bottom:8px; letter-spacing:0.5px;">1. Ses veya Video Dosyası (.wav, .mp3, .m4a, .mp4)</label>
+                            <input type="file" id="audioFileInput" accept="audio/*,video/mp4,video/*,.mp4,.mkv,.m4a,.wav,.mp3" required
+                                   style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); font-family:inherit; font-size:0.85rem; background:#f8fafc; outline:none; transition:0.2s;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-light); text-transform:uppercase; margin-bottom:8px; letter-spacing:0.5px;">2. Transkript JSON Dosyası (.json)</label>
+                            <input type="file" id="jsonFileInput" accept=".json" required
+                                   style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); font-family:inherit; font-size:0.85rem; background:#f8fafc; outline:none; transition:0.2s;">
+                        </div>
+                        <div id="uploadLoader" style="display:none; text-align:center; padding:10px; color:var(--primary-dark); font-weight:800; font-size:0.85rem; animation:fadeIn 0.2s;">
+                            <i class="fas fa-circle-notch fa-spin"></i> Dosyalar Yükleniyor ve Ses Segmentleri Kesiliyor, Lütfen Bekleyin...
+                        </div>
+                        <div style="margin-top:1rem; padding-top:1.5rem; border-top:1px solid #f1f5f9; display:flex; justify-content:flex-end; gap:10px;">
+                            <button type="button" onclick="closeUploadModal()" style="background:#f1f5f9; color:#64748b; border:none; padding:10px 20px; border-radius:12px; font-weight:700; cursor:pointer;">İptal</button>
+                            <button type="submit" id="uploadSubmitBtn" style="background:var(--bg-dark); color:white; border:none; padding:10px 25px; border-radius:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:8px;">
+                                <i class="fas fa-bolt"></i> Yükle ve İşle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById('uploadModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        async function handleUploadSubmit(event) {
+            event.preventDefault();
+            const audioInput = document.getElementById('audioFileInput');
+            const jsonInput = document.getElementById('jsonFileInput');
+            const loader = document.getElementById('uploadLoader');
+            const submitBtn = document.getElementById('uploadSubmitBtn');
+            
+            if (!audioInput.files[0] || !jsonInput.files[0]) {
+                showToast("Lütfen hem ses hem de JSON dosyalarını seçin!", "error");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('audio_file', audioInput.files[0]);
+            formData.append('json_file', jsonInput.files[0]);
+
+            loader.style.display = 'block';
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.5';
+
+            try {
+                const res = await fetch(`${API}/upload-diarization`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if (res.ok && data.status === "success") {
+                    showToast(data.message || "Kayıt başarıyla yüklendi!", "success");
+                    closeUploadModal();
+                    await loadRecords(); // Listeyi yenile
+                    if (data.recording_id) {
+                        openDetailInSplit(data.recording_id);
+                    }
+                } else {
+                    showToast(data.detail || data.message || "Bilinmeyen bir hata oluştu.", "error");
+                }
+            } catch (err) {
+                console.error("Yükleme hatası:", err);
+                showToast("Yükleme sırasında sunucuyla bağlantı kurulamadı.", "error");
+            } finally {
+                loader.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '1';
+            }
+        }
+
         async function loadRecords() {
             setActiveNav('navRecs');
             const view = document.getElementById('dynamicView');
@@ -841,26 +997,47 @@
                 const content = document.getElementById('analysisContent');
                 content.innerHTML = `
                     <div style="height: 100%; padding: 3rem; overflow-y: auto; background: #fdfdfd; animation: fadeIn 0.5s ease-out;">
-                        <div style="max-width: 900px; margin: 0 auto;">
+                        <div style="max-width: 1000px; margin: 0 auto;">
                             
-                            <!-- TOPIC DISCOVERY SECTION (Removed Header) -->
+                            <div style="margin-bottom: 3rem; display: flex; flex-direction: column; gap: 1.5rem;">
+                                <!-- ACTION 1: UPLOAD DIARIZATION (LARGE HERO BANNER) -->
+                                <div style="background: white; border-radius: 36px; padding: 4.5rem 5rem; border: 1px solid var(--border); box-shadow: 0 15px 35px rgba(0,0,0,0.02); transition: 0.4s; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 3.5rem; position: relative; overflow: hidden; min-height: 280px;" 
+                                     onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-4px)'" 
+                                     onmouseout="this.style.borderColor='var(--border)'; this.style.transform='translateY(0)'" 
+                                     onclick="openUploadModal()">
+                                    <div style="display: flex; align-items: center; gap: 3rem; position: relative; z-index: 1;">
+                                        <div style="width: 96px; height: 96px; background: #e0f2fe; border-radius: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 8px 20px rgba(3, 105, 161, 0.12);">
+                                            <i class="fas fa-cloud-upload-alt fa-3x" style="color: #0369a1;"></i>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-weight: 800; color: var(--bg-dark); margin-bottom: 0.8rem; font-size: 2.2rem; letter-spacing: -0.8px; line-height: 1.2;">Yeni Analiz Yükle</h3>
+                                            <p style="color: var(--text-light); font-size: 1.1rem; line-height: 1.6; max-width: 650px;">Yerel bilgisayarınızdan yeni bir ses kaydını ve ona ait transkript JSON dosyasını seçip yükleyin.</p>
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 10px; color: #0369a1; font-weight: 900; font-size: 1rem; text-transform: uppercase; letter-spacing: 1.5px; flex-shrink: 0; position: relative; z-index: 1;">
+                                        DOSYALARI SEÇ VE İŞLE <i class="fas fa-arrow-right"></i>
+                                    </div>
+                                    <i class="fas fa-cloud-upload-alt" style="position: absolute; right: 8%; bottom: -60px; font-size: 15rem; color: #f0f9ff; z-index: 0; opacity: 0.4; pointer-events: none;"></i>
+                                </div>
 
-                            <div style="margin-bottom: 3rem;">
-                                <!-- ACTION 1: SPEAKER IDENTITY (HERO STYLE) -->
-                                <div style="background: white; border-radius: 40px; padding: 4rem; border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,0.03); position: relative; transition: 0.4s; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 4rem;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-8px)'" onmouseout="this.style.borderColor='var(--border)'; this.style.transform='translateY(0)'" onclick="loadIdentification()">
-                                    <div style="flex: 1;">
-                                        <div style="width: 80px; height: 80px; background: var(--primary-light); border-radius: 24px; display: flex; align-items: center; justify-content: center; margin-bottom: 2.5rem;">
-                                            <i class="fas fa-id-card fa-2xl" style="color: var(--primary-dark);"></i>
+                                <!-- ACTION 2: SPEAKER IDENTITY (SMALL SLIM ROW) -->
+                                <div style="background: white; border-radius: 16px; padding: 0.8rem 2.5rem; border: 1px solid var(--border); box-shadow: 0 5px 15px rgba(0,0,0,0.01); transition: 0.4s; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 2rem; position: relative; overflow: hidden; min-height: 75px;" 
+                                     onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-2px)'" 
+                                     onmouseout="this.style.borderColor='var(--border)'; this.style.transform='translateY(0)'" 
+                                     onclick="loadIdentification()">
+                                    <div style="display: flex; align-items: center; gap: 1.5rem; position: relative; z-index: 1;">
+                                        <div style="width: 36px; height: 36px; background: var(--primary-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                            <i class="fas fa-id-card fa-sm" style="color: var(--primary-dark);"></i>
                                         </div>
-                                        <h3 style="font-weight: 900; color: var(--bg-dark); margin-bottom: 1.5rem; font-size: 2.2rem; letter-spacing: -1.5px; line-height: 1.1;">Sesleri Kimliklendir</h3>
-                                        <p style="color: var(--text-light); font-size: 1.1rem; line-height: 1.7; margin-bottom: 2.5rem; max-width: 500px;">Kütüphanenizdeki isimsiz sesleri analiz edin, profilleri eşleştirin ve tüm görüşme geçmişinizi kişiselleştirilmiş bir zeka kütüphanesine dönüştürün.</p>
-                                        <div style="display: flex; align-items: center; gap: 12px; color: var(--primary-dark); font-weight: 900; font-size: 1rem; text-transform: uppercase; letter-spacing: 2px;">
-                                            ŞİMDİ GÖREVİ BAŞLAT <i class="fas fa-arrow-right"></i>
+                                        <div style="display: flex; align-items: baseline; gap: 15px;">
+                                            <h4 style="font-weight: 800; color: var(--bg-dark); font-size: 0.95rem; letter-spacing: -0.3px; margin: 0; line-height: 1;">Sesleri Kimliklendir</h4>
+                                            <p style="color: var(--text-light); font-size: 0.75rem; margin: 0; line-height: 1;">Kütüphanenizdeki isimsiz sesleri analiz ederek profillerle eşleştirin.</p>
                                         </div>
                                     </div>
-                                    <div style="flex: 0 0 300px; display: flex; justify-content: center; align-items: center; opacity: 0.8;">
-                                        <i class="fas fa-fingerprint" style="font-size: 12rem; color: var(--primary-light);"></i>
+                                    <div style="display: flex; align-items: center; gap: 8px; color: var(--primary-dark); font-weight: 800; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; flex-shrink: 0; position: relative; z-index: 1;">
+                                        ŞİMDİ BAŞLAT <i class="fas fa-arrow-right"></i>
                                     </div>
+                                    <i class="fas fa-fingerprint" style="position: absolute; right: 12%; bottom: -20px; font-size: 4rem; color: #fffbeb; z-index: 0; opacity: 0.4; pointer-events: none;"></i>
                                 </div>
                             </div>
 
@@ -874,20 +1051,45 @@
             const listContainer = document.getElementById('sidebarList');
 
             let searchHtml = `
-                <div class="search-area" style="margin-bottom: 1.5rem;">
-                    <i class="fas fa-search" style="font-size: 0.8rem; left: 15px;"></i>
-                    <input type="text" class="search-input" placeholder="Ara..." onkeyup="filterSidebar(this.value)" 
-                           style="padding: 10px 10px 10px 40px; border-radius: 12px; font-size: 0.85rem;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 1.5rem;">
+                    <div class="search-area" style="margin-bottom: 0; flex: 1;">
+                        <i class="fas fa-search" style="font-size: 0.8rem; left: 15px;"></i>
+                        <input type="text" class="search-input" placeholder="Ara..." onkeyup="filterSidebar(this.value)" 
+                               style="padding: 10px 10px 10px 40px; border-radius: 12px; font-size: 0.85rem; width: 100%;">
+                    </div>
+                    <button onclick="openUploadModal()" id="sidebarUploadBtn" 
+                            style="background: #f1f5f9; border: 1px solid var(--border); width: 38px; height: 38px; border-radius: 12px; cursor: pointer; color: var(--bg-dark); transition: 0.2s; display: flex; align-items: center; justify-content: center;"
+                            onmouseover="this.style.background='var(--primary-light)'; this.style.borderColor='var(--primary)';" 
+                            onmouseout="this.style.background='#f1f5f9'; this.style.borderColor='var(--border)';"
+                            title="Ses ve JSON Yükle">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </button>
+                    <button onclick="triggerSyncFromSidebar()" id="sidebarSyncBtn" 
+                            style="background: #f1f5f9; border: 1px solid var(--border); width: 38px; height: 38px; border-radius: 12px; cursor: pointer; color: var(--bg-dark); transition: 0.2s; display: flex; align-items: center; justify-content: center;"
+                            onmouseover="this.style.background='var(--primary-light)'; this.style.borderColor='var(--primary)';" 
+                            onmouseout="this.style.background='#f1f5f9'; this.style.borderColor='var(--border)';"
+                            title="Klasörü Tara ve Eşitle">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
                 </div>
             `;
 
             let itemsHtml = data.map(rec => `
-                <div class="record-card-mini" id="mini-${rec.id}" onclick="openDetailInSplit(${rec.id})">
-                    <div class="mini-icon"><i class="fas fa-microphone"></i></div>
-                    <div style="flex:1; overflow:hidden;">
-                        <div class="mini-title">${rec.file_name}</div>
-                        <div class="mini-meta">${new Date(rec.created_at).toLocaleDateString()} • ${formatTime(rec.duration)}</div>
+                <div class="record-card-mini" id="mini-${rec.id}" onclick="openDetailInSplit(${rec.id})" style="position: relative; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex: 1; overflow: hidden;">
+                        <div class="mini-icon"><i class="fas fa-microphone"></i></div>
+                        <div style="flex:1; overflow:hidden;">
+                            <div class="mini-title">${rec.file_name}</div>
+                            <div class="mini-meta">${new Date(rec.created_at).toLocaleDateString()} • ${formatTime(rec.duration)}</div>
+                        </div>
                     </div>
+                    <button onclick="event.stopPropagation(); deleteRecording(${rec.id}, '${rec.file_name.replace(/'/g, "\\'")}')" 
+                            style="background: none; border: none; color: #94a3b8; cursor: pointer; padding: 8px; transition: 0.2s;"
+                            onmouseover="this.style.color='#ef4444'" 
+                            onmouseout="this.style.color='#94a3b8'" 
+                            title="Kaydı Sil">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
                 </div>
             `).join('');
 
@@ -903,41 +1105,253 @@
             });
         }
 
+        async function deleteRecording(id, name) {
+            if (!confirm(`"${name}" kaydını ve tüm analizlerini silmek istediğinize emin misiniz?\nBu işlem geri alınamaz!`)) {
+                return;
+            }
+            try {
+                // Tarayıcı oynatıcısının ses dosyası üzerindeki kilidini kaldır
+                const player = document.getElementById('mainAudioPlayer');
+                if (player) {
+                    player.pause();
+                    player.removeAttribute('src');
+                    player.load();
+                }
+
+                const res = await fetch(`${API}/recording/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                
+                // Hata mesajını daha düzgün almak için (404/500 FastAPI hata formatı 'detail' alanındadır)
+                const errorMsg = data.detail || data.message || "Bilinmeyen bir hata oluştu.";
+                
+                if (res.ok && (data.status === "success" || data.message === "Kayıt başarıyla silindi.")) {
+                    showToast("Kayıt başarıyla silindi.", "success");
+                    // Eğer silinen kayıt şu an detayda açıksa detayı temizle
+                    if (currentRecordingId === id) {
+                        currentRecordingId = null;
+                        document.getElementById('analysisContent').innerHTML = '<div style="height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-light); font-weight: 600;">Kayıt silindi.</div>';
+                    }
+                    loadRecords(); // Listeyi yenile
+                } else {
+                    showToast("Hata: " + errorMsg, "error");
+                }
+            } catch (err) {
+                showToast("Bağlantı hatası!", "error");
+            }
+        }
+
+        async function triggerSyncFromSidebar() {
+            const btn = document.getElementById('sidebarSyncBtn');
+            const icon = btn.querySelector('i');
+            icon.className = 'fas fa-spinner fa-spin';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`${API}/sync-recordings`, { method: 'POST' });
+                const data = await res.json();
+                if (data.status === "success") {
+                    showToast(`${data.synced_count} yeni dosya bulundu ve kütüphaneye eklendi!`, "success");
+                    loadRecords(); // Listeyi yenile
+                }
+            } catch (err) {
+                showToast("Bağlantı hatası!", "error");
+            } finally {
+                icon.className = 'fas fa-sync-alt';
+                btn.disabled = false;
+            }
+        }
+
         // --- SPLIT VIEW DETAY YÜKLEME ---
 
         let currentRecordingId = null;
         let currentAiResults = {};
+        let globalPersons = [];
 
         // --- YERİNDE KONUŞMACI TANIMLAMA (IN-PLACE) ---
         function showInPlaceEnroll(segmentId, currentLabel) {
             const container = document.getElementById(`name-container-${segmentId}`);
+            if (!container) return;
+
+            // Eğer zaten açık olan bir kutucuk varsa tekrar açma
+            if (container.querySelector(`#input-${segmentId}`)) return;
+
+            // Orijinal HTML içeriğini yedekle (Çarpıya basınca veya dışarı tıklayınca geri dönmek için)
+            container.setAttribute('data-original-html', container.innerHTML);
+            
+            // Mevcut kişileri datalist seçenekleri haline getir
+            const personOptions = globalPersons.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('');
+            
             container.innerHTML = `
-                <div style="display:flex; flex-direction:column; gap:5px; animation: fadeIn 0.2s;">
-                    <input type="text" id="input-${segmentId}" placeholder="İsim..." 
-                           style="width:90px; font-size:0.7rem; padding:4px 8px; border-radius:6px; border:2px solid var(--primary); outline:none; font-family:inherit;">
-                    <div style="display:flex; gap:4px;">
-                        <button onclick="submitInPlaceEnroll(${segmentId})" style="flex:1; background:var(--bg-dark); color:white; border:none; border-radius:4px; font-size:0.6rem; padding:4px; cursor:pointer;"><i class="fas fa-check"></i></button>
-                        <button onclick="cancelInPlaceEnroll(${segmentId}, '${currentLabel}')" style="flex:1; background:#f1f5f9; color:#64748b; border:none; border-radius:4px; font-size:0.6rem; padding:4px; cursor:pointer;"><i class="fas fa-times"></i></button>
+                <div style="display:flex; flex-direction:column; gap:5px; animation: fadeIn 0.2s; width: 100%;">
+                    <input type="text" id="input-${segmentId}" list="datalist-${segmentId}" placeholder="Yaz veya seç..." 
+                           style="width:100%; font-size:0.7rem; padding:4px 8px; border-radius:6px; border:2px solid var(--primary); outline:none; font-family:inherit;">
+                    <datalist id="datalist-${segmentId}">
+                        ${personOptions}
+                    </datalist>
+                    <div style="display:flex; gap:4px; width: 100%;">
+                        <button id="submit-btn-${segmentId}" onclick="submitInPlaceEnroll(${segmentId})" style="flex:1; background:var(--bg-dark); color:white; border:none; border-radius:4px; font-size:0.6rem; padding:4px; cursor:pointer;"><i class="fas fa-check"></i></button>
+                        <button onclick="cancelInPlaceEnroll(${segmentId})" style="flex:1; background:#f1f5f9; color:#64748b; border:none; border-radius:4px; font-size:0.6rem; padding:4px; cursor:pointer;"><i class="fas fa-times"></i></button>
                     </div>
                 </div>
             `;
             const input = document.getElementById(`input-${segmentId}`);
             input.focus();
-            input.onkeypress = (e) => { if (e.key === 'Enter') submitInPlaceEnroll(segmentId); };
+            
+            // Enter ve Escape tuş dinleyicileri
+            input.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    submitInPlaceEnroll(segmentId);
+                } else if (e.key === 'Escape') {
+                    cancelInPlaceEnroll(segmentId);
+                }
+            };
+
+            // Dışarı tıklama dinleyicisi (Click Outside to Cancel)
+            const clickOutsideHandler = (event) => {
+                const currentInput = document.getElementById(`input-${segmentId}`);
+                if (!currentInput) {
+                    document.removeEventListener('mousedown', clickOutsideHandler);
+                    return;
+                }
+                const currentContainer = document.getElementById(`name-container-${segmentId}`);
+                if (currentContainer && !currentContainer.contains(event.target)) {
+                    cancelInPlaceEnroll(segmentId);
+                    document.removeEventListener('mousedown', clickOutsideHandler);
+                }
+            };
+            document.addEventListener('mousedown', clickOutsideHandler);
         }
 
-        function cancelInPlaceEnroll(segmentId, label) {
+        function cancelInPlaceEnroll(segmentId) {
             const container = document.getElementById(`name-container-${segmentId}`);
-            const isUnknown = label.includes("Bilinmeyen") || label.includes("SPEAKER_");
-            const displayName = isUnknown ? "Kişi Ata" : label;
-            container.innerHTML = `
-                <div style="font-size:0.65rem; font-weight:800; color:${isUnknown ? 'var(--primary-dark)' : 'var(--bg-dark)'}; 
-                     text-align:center; background:${isUnknown ? 'var(--primary-light)' : '#f1f5f9'}; 
-                     padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
-                     onclick="showInPlaceEnroll(${segmentId}, '${label}')">
-                    ${displayName}
-                </div>
-            `;
+            if (!container) return;
+            
+            const originalHtml = container.getAttribute('data-original-html');
+            if (originalHtml) {
+                container.innerHTML = originalHtml;
+                container.removeAttribute('data-original-html');
+            } else if (currentRecordingId) {
+                openDetailInSplit(currentRecordingId, true);
+            }
+        }
+
+        function updateSegmentDOM(seg) {
+            const verifiedName = seg.verified_person_name;
+            const autoName = seg.auto_person_name;
+            const autoScore = seg.auto_match_score ? Math.round(seg.auto_match_score * 100) : 0;
+            const status = seg.verification_status;
+            
+            const isVerified = !!verifiedName;
+            const isAutoMatched = !isVerified && status === 'auto_matched' && autoName;
+            const isUnknown = !isVerified && !isAutoMatched;
+            
+            let displayName = "";
+            let avatarIcon = "";
+            let avatarBg = "";
+            let avatarColor = "";
+            let avatarBorder = "";
+            let nameBoxHtml = "";
+            
+            if (isVerified) {
+                displayName = verifiedName;
+                avatarIcon = (verifiedName[0] || 'V').toUpperCase();
+                avatarBg = "var(--primary-light)";
+                avatarColor = "var(--primary-dark)";
+                avatarBorder = "2px solid white";
+                
+                nameBoxHtml = `
+                    <div style="font-size:0.65rem; font-weight:800; color:var(--bg-dark); 
+                         text-align:center; background:#f1f5f9; 
+                         padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
+                         onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
+                         title="Kişiyi yeniden düzenlemek için tıklayın">
+                        ${displayName}
+                    </div>
+                `;
+            } else if (isAutoMatched) {
+                displayName = autoName;
+                avatarIcon = (autoName[0] || 'A').toUpperCase();
+                avatarBg = "linear-gradient(135deg, #3b82f6, #1d4ed8)";
+                avatarColor = "white";
+                avatarBorder = "2px solid white";
+                
+                const scoreText = autoScore === 100 ? "" : ` (${autoScore}%)`;
+                
+                nameBoxHtml = `
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
+                        <div style="font-size:0.65rem; font-weight:800; color:#1e40af; 
+                             text-align:center; background:#dbeafe; 
+                             padding: 4px 8px; border-radius: 8px; min-width: 95px; border: 1px dashed #3b82f6;"
+                             title="Sistem Önerisi: ${autoName}${scoreText}">
+                             Öneri: ${autoName}${scoreText}
+                        </div>
+                        <div style="display:flex; gap:4px; width: 100%; justify-content: center; margin-top:2px;">
+                            <button id="confirm-btn-${seg.id}" onclick="confirmAutoMatch(${seg.id}, '${autoName.replace(/'/g, "\\'")}', this)" 
+                                    style="background:#10b981; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700; transition:all 0.2s; display:flex; align-items:center; gap:2px;"
+                                    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'"
+                                    title="Öneriyi Onayla">
+                                <i class="fas fa-check"></i> Onayla
+                            </button>
+                            <button onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')" 
+                                    style="background:#64748b; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700; transition:all 0.2s;"
+                                    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'"
+                                    title="Öneriyi Düzenle">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                displayName = "Kişi Ata";
+                avatarIcon = '<i class="fas fa-user-plus" style="font-size: 0.85rem;"></i>';
+                avatarBg = "white";
+                avatarColor = "#94a3b8";
+                avatarBorder = "2px dashed var(--primary)";
+                
+                nameBoxHtml = `
+                    <div style="font-size:0.65rem; font-weight:800; color:var(--primary-dark); 
+                         text-align:center; background:var(--primary-light); 
+                         padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
+                         onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
+                         title="Konuşmacı tanımlamak için tıklayın">
+                        Kişi Ata
+                    </div>
+                `;
+            }
+
+            const speakerBox = document.getElementById(`speaker-box-${seg.id}`);
+            if (speakerBox) {
+                speakerBox.setAttribute('data-verified', verifiedName || '');
+                speakerBox.setAttribute('data-auto', autoName || '');
+                speakerBox.setAttribute('data-status', status || '');
+
+                const avatar = speakerBox.querySelector('.speaker-avatar');
+                if (avatar) {
+                    avatar.style.background = avatarBg;
+                    avatar.style.color = avatarColor;
+                    avatar.style.border = avatarBorder;
+                    avatar.style.boxShadow = isUnknown ? 'none' : '0 4px 10px rgba(0,0,0,0.08)';
+                    avatar.innerHTML = avatarIcon;
+                    avatar.onclick = () => showInPlaceEnroll(seg.id, seg.speaker || '');
+                }
+            }
+
+            const nameContainer = document.getElementById(`name-container-${seg.id}`);
+            if (nameContainer) {
+                const rawSpeaker = seg.speaker && seg.speaker.includes("SPEAKER_") ? seg.speaker.replace("SPEAKER_", "S") : "";
+                nameContainer.innerHTML = nameBoxHtml + (rawSpeaker ? `<span style="font-size:0.55rem; color:#94a3b8; font-weight:700; letter-spacing:0.5px; margin-top: 4px;">${rawSpeaker}</span>` : '');
+            }
+        }
+
+        function updateSpeakerBoxOptimistically(segmentId, personName) {
+            updateSegmentDOM({
+                id: segmentId,
+                verified_person_name: personName,
+                auto_person_name: null,
+                auto_match_score: 0,
+                verification_status: 'verified',
+                speaker: personName
+            });
         }
 
         async function submitInPlaceEnroll(segmentId) {
@@ -945,27 +1359,63 @@
             const name = input.value.trim();
             if (!name) return;
 
-            // UI Koruması: Butonları kilitle ve yükleniyor göster
-            const container = document.getElementById(`name-container-${segmentId}`);
-            const originalContent = container.innerHTML;
-            container.innerHTML = `<div style="padding:10px;"><i class="fas fa-circle-notch fa-spin" style="color:var(--primary);"></i></div>`;
+            // Spinner göster ve butonu disable et
+            const btn = document.getElementById(`submit-btn-${segmentId}`);
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+                btn.disabled = true;
+            }
 
             try {
-                const res = await fetch(`${API}/enroll-speaker`, {
+                const res = await fetch(`${API}/segment/${segmentId}/edit`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ segment_id: segmentId, person_name: name })
+                    body: JSON.stringify({ person_name: name })
                 });
                 const data = await res.json();
                 if (data.status === "success") {
-                    if (currentRecordingId) openDetailInSplit(currentRecordingId);
+                    const qg = data.quality_gate || {};
+                    if (qg.status === "success") {
+                        console.log(`[Edit] Ses parmak izi Qdrant Cloud'a eklendi! ID: ${qg.qdrant_point_id}`);
+                    }
+                    if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
                 } else {
-                    alert("Hata: " + data.detail);
-                    container.innerHTML = originalContent; // Geri al
+                    alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
+                    if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
                 }
             } catch (err) {
                 alert("Bağlantı hatası!");
-                container.innerHTML = originalContent; // Geri al
+                if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
+            }
+        }
+
+        async function confirmAutoMatch(segmentId, autoName, btnElement) {
+            // Spinner göster ve butonu disable et
+            let btn = btnElement || document.getElementById(`confirm-btn-${segmentId}`);
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+                btn.disabled = true;
+            }
+
+            try {
+                const res = await fetch(`${API}/segment/${segmentId}/confirm`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await res.json();
+                if (data.status === "success") {
+                    const qg = data.quality_gate || {};
+                    if (qg.status === "success") {
+                        console.log(`[Confirm] Ses parmak izi Qdrant Cloud'a eklendi! ID: ${qg.qdrant_point_id}`);
+                    }
+                    if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
+                } else {
+                    alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
+                    if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
+                }
+            } catch (err) {
+                alert("Bağlantı hatası!");
+                if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
             }
         }
 
@@ -973,18 +1423,15 @@
             if (!currentRecordingId) return;
             const btn = event.currentTarget;
             const originalHtml = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Tanınıyor...';
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Yenileniyor...';
             btn.disabled = true;
 
             try {
-                const res = await fetch(`${API}/job-result/${currentRecordingId}`);
-                const data = await res.json();
-                if (data.status === "success" || data.length > 0) {
-                    openDetailInSplit(currentRecordingId);
-                    console.log("Tanima islemi basariyla tamamlandi!");
-                } else {
-                    alert("Analiz sırasında bir hata oluştu.");
-                }
+                // ÖNEMLİ: job-result yerine recording-detail kullanıyoruz.
+                // job-result her çağrıda yeni diarization_run oluşturuyordu ve 
+                // tüm kişi atamalarını sıfırlıyordu. Artık mevcut veriyi yeniden yükler.
+                await openDetailInSplit(currentRecordingId, false);
+                console.log("Detay görünümü başarıyla yenilendi.");
             } catch (err) {
                 alert("Bağlantı hatası!");
             } finally {
@@ -1008,7 +1455,7 @@
             btn.disabled = true;
 
             try {
-                const res = await fetch(`${API}/analyze/${currentRecordingId}?type=${type}`, { method: 'POST' });
+                const res = await fetch(`${API}/analyze/${currentRecordingId}?type=${type}`);
                 const data = await res.json();
                 if (data.status === "success") {
                     showAnalysisModal(data.result);
@@ -1039,7 +1486,7 @@
                                 <h1 style="font-size: 1.8rem; font-weight: 900; color: var(--bg-dark); letter-spacing: -1px;">Konuşmacı Kütüphanesi</h1>
                                 <p style="color: var(--text-light); font-size: 0.9rem; font-weight: 600;">Sistem tarafından tanınan ve ses imzası kaydedilen kişiler.</p>
                             </div>
-                            <button onclick="alert('Yeni kişi ekleme yakında aktif olacak!')" style="background: var(--bg-dark); color: white; padding: 12px 24px; border-radius: 14px; border: none; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.1);">
+                            <button onclick="showToast('Yeni kişi ekleme yakında aktif olacak!', 'info')" style="background: var(--bg-dark); color: white; padding: 12px 24px; border-radius: 14px; border: none; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.1);">
                                 <i class="fas fa-user-plus"></i> Yeni Kişi Ekle
                             </button>
                         </div>
@@ -1062,7 +1509,16 @@
                                          style="background: white; border-radius: 32px; padding: 2rem; border: 1px solid var(--border); box-shadow: 0 15px 35px rgba(0,0,0,0.02); transition: 0.3s; position: relative; overflow: hidden; cursor: pointer;" 
                                          onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-5px)'" 
                                          onmouseout="this.style.borderColor='var(--border)'; this.style.transform='translateY(0)'">
-                                        
+                                         
+                                         <!-- Delete Button -->
+                                         <button onclick="deletePerson(${p.id}, '${p.full_name.replace(/'/g, "\\'")}', event)" 
+                                                 style="position: absolute; top: 1.5rem; right: 1.5rem; background: #fee2e2; color: #ef4444; border: none; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;"
+                                                 onmouseover="this.style.background='#fecaca'; this.style.transform='scale(1.1)';" 
+                                                 onmouseout="this.style.background='#fee2e2'; this.style.transform='scale(1)';"
+                                                 title="Konuşmacıyı Sil">
+                                             <i class="fas fa-trash-alt" style="font-size: 0.8rem;"></i>
+                                         </button>
+                                         
                                         <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 2rem;">
                                             <div style="width: 55px; height: 55px; background: var(--primary-light); color: var(--primary-dark); border-radius: 18px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem;">
                                                 ${initials}
@@ -1098,6 +1554,31 @@
                 const name = card.getAttribute('data-name').toLowerCase();
                 card.style.display = name.startsWith(q) ? 'block' : 'none';
             });
+        }
+
+        async function deletePerson(personId, personName, event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            if (!confirm(`"${personName}" adlı konuşmacıyı ve tüm ses imzalarını sistemden kalıcı olarak silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz!`)) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API}/person/${personId}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                if (data.status === "success") {
+                    showToast("Konuşmacı başarıyla silindi.", "success");
+                    loadSpeakers(); // Listeyi yenile
+                } else {
+                    alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Bağlantı hatası!");
+            }
         }
 
 
@@ -1150,7 +1631,7 @@
                                     </div>
                                     <i class="fas fa-chevron-right" style="color: #94a3b8; font-size: 0.8rem;"></i>
                                 </button>
-                                <button onclick="alert('Arşivleme yakında aktif olacak!')" style="width: 100%; background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; opacity: 0.6;">
+                                <button onclick="showToast('Arşivleme yakında aktif olacak!', 'info')" style="width: 100%; background: #f8fafc; border: 1px solid var(--border); padding: 15px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; opacity: 0.6;">
                                     <div style="display: flex; align-items: center; gap: 12px;">
                                         <i class="fas fa-archive" style="color: var(--text-light);"></i>
                                         <span style="font-weight: 700; color: var(--bg-dark); font-size: 0.85rem;">Eski Kayıtları Arşivle</span>
@@ -1177,96 +1658,302 @@
             try {
                 const res = await fetch(`${API}/sync-recordings`, { method: 'POST' });
                 const data = await res.json();
-                alert(`${data.synced_count} yeni dosya bulundu ve kütüphaneye eklendi!`);
+                showToast(`${data.synced_count} yeni dosya bulundu ve kütüphaneye eklendi!`, 'success');
                 loadSettings(); // Yenile
             } catch (err) {
-                alert("Bağlantı hatası!");
+                showToast("Bağlantı hatası!", "error");
             } finally {
                 btn.innerHTML = originalHtml;
                 btn.disabled = false;
             }
         }
 
-        async function openDetailInSplit(id) {
+        let segmentPlayTimeout = null;
+        function playSegment(start, end) {
+            const player = document.getElementById('mainAudioPlayer');
+            if (!player) return;
+            
+            // Stop any existing segment stop timeout
+            if (segmentPlayTimeout) {
+                clearTimeout(segmentPlayTimeout);
+                segmentPlayTimeout = null;
+            }
+            
+            // Seek and play
+            player.currentTime = start;
+            player.play();
+            
+            // Set timeout to pause when segment ends
+            const durationMs = (end - start) * 1000;
+            segmentPlayTimeout = setTimeout(() => {
+                player.pause();
+            }, durationMs);
+        }
+
+        let autoScanPollInterval = null;
+        let autoScanPollCount = 0;
+        const MAX_POLL_ATTEMPTS = 24; // 24 * 2.5s = 60s max polling
+
+        function stopBackgroundAutoScanPolling() {
+            if (autoScanPollInterval) {
+                clearInterval(autoScanPollInterval);
+                autoScanPollInterval = null;
+            }
+        }
+
+        function startBackgroundAutoScanPolling(recordingId) {
+            stopBackgroundAutoScanPolling();
+            autoScanPollCount = 0;
+            
+            const badge = document.getElementById(`loader-badge-${recordingId}`);
+            if (badge) {
+                badge.innerHTML = `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-fingerprint fa-spin"></i> Yapay Zeka Eşleştiriyor...</span>`;
+            }
+
+            autoScanPollInterval = setInterval(async () => {
+                // Eğer kullanıcı başka bir kayda geçtiyse polling'i kapat
+                if (currentRecordingId !== recordingId) {
+                    stopBackgroundAutoScanPolling();
+                    return;
+                }
+
+                autoScanPollCount++;
+                if (autoScanPollCount > MAX_POLL_ATTEMPTS) {
+                    stopBackgroundAutoScanPolling();
+                    if (badge) {
+                        badge.innerHTML = `<span style="font-size: 0.65rem; font-weight: 800; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-check-circle"></i> Kütüphanede</span>`;
+                    }
+                    return;
+                }
+
+                // Yerinde (flicker-free) görsel güncelleme tetikle
+                await openDetailInSplit(recordingId, true);
+            }, 2500);
+        }
+
+        async function openDetailInSplit(id, silent = false) {
             currentRecordingId = id;
             // Aktif kartı işaretle
             document.querySelectorAll('.record-card-mini').forEach(el => el.classList.remove('active'));
             document.getElementById(`mini-${id}`).classList.add('active');
 
             const content = document.getElementById('analysisContent');
-            content.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Analiz Getiriliyor...</div>';
+            if (!silent) {
+                content.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Analiz Getiriliyor...</div>';
+            }
 
             try {
+                // Autocomplete için kişileri de arka planda çekip cache'i tazeleyelim
+                try {
+                    const personsRes = await fetch(`${API}/persons`);
+                    globalPersons = await personsRes.json();
+                } catch (e) {
+                    console.error("Kişiler önbelleği güncellenemedi:", e);
+                }
+
                 const res = await fetch(`${API}/recording-detail/${id}`);
                 const data = await res.json();
+                globalAutoScanActive = !!data.auto_scan_active;
 
                 // VERİTABANINDAKİ KAYITLARI HAFIZAYA AL (Sıfır Bekleme İçin)
                 currentAiResults = data.ai_results || {};
+                const ai_results = currentAiResults;
                 console.log("DB'den gelen hazır analizler:", Object.keys(currentAiResults));
 
                 let segmentsHtml = data.segments.map((seg, idx) => {
-                    const isUnknown = seg.speaker.includes("Bilinmeyen") || seg.speaker.includes("SPEAKER_");
-                    const displayName = isUnknown ? "Kişi Ata" : seg.speaker;
-                    const rawSpeaker = seg.speaker.includes("SPEAKER_") ? seg.speaker.replace("SPEAKER_", "S") : "";
-                    const avatarIcon = isUnknown ? '<i class="fas fa-user-plus" style="font-size: 0.9rem;"></i>' : (seg.speaker[0] || 'S').toUpperCase();
+                    const verifiedName = seg.verified_person_name;
+                    const autoName = seg.auto_person_name;
+                    const autoScore = seg.auto_match_score ? Math.round(seg.auto_match_score * 100) : 0;
+                    const status = seg.verification_status;
+                    
+                    const isVerified = !!verifiedName;
+                    const isAutoMatched = !isVerified && status === 'auto_matched' && autoName;
+                    const isUnknown = !isVerified && !isAutoMatched;
+                    
+                    let displayName = "";
+                    let avatarIcon = "";
+                    let avatarBg = "";
+                    let avatarColor = "";
+                    let avatarBorder = "";
+                    let nameBoxHtml = "";
+                    
+                    if (isVerified) {
+                        displayName = verifiedName;
+                        avatarIcon = (verifiedName[0] || 'V').toUpperCase();
+                        avatarBg = "var(--primary-light)";
+                        avatarColor = "var(--primary-dark)";
+                        avatarBorder = "2px solid white";
+                        
+                        nameBoxHtml = `
+                            <div style="font-size:0.65rem; font-weight:800; color:var(--bg-dark); 
+                                 text-align:center; background:#f1f5f9; 
+                                 padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
+                                 onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
+                                 title="Kişiyi yeniden düzenlemek için tıklayın">
+                                ${displayName}
+                            </div>
+                        `;
+                    } else if (isAutoMatched) {
+                        displayName = autoName;
+                        avatarIcon = (autoName[0] || 'A').toUpperCase();
+                        avatarBg = "linear-gradient(135deg, #3b82f6, #1d4ed8)"; // Sistem Önerisi mavisi
+                        avatarColor = "white";
+                        avatarBorder = "2px solid white";
+                        
+                        const scoreText = autoScore === 100 ? "" : ` (${autoScore}%)`;
+                        
+                        nameBoxHtml = `
+                            <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
+                                <div style="font-size:0.65rem; font-weight:800; color:#1e40af; 
+                                     text-align:center; background:#dbeafe; 
+                                     padding: 4px 8px; border-radius: 8px; min-width: 95px; border: 1px dashed #3b82f6;"
+                                     title="Sistem Önerisi: ${autoName}${scoreText}">
+                                     Öneri: ${autoName}${scoreText}
+                                </div>
+                                <div style="display:flex; gap:4px; width: 100%; justify-content: center; margin-top:2px;">
+                                    <button id="confirm-btn-${seg.id}" onclick="confirmAutoMatch(${seg.id}, '${autoName.replace(/'/g, "\\'")}', this)" 
+                                            style="background:#10b981; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700; transition:all 0.2s; display:flex; align-items:center; gap:2px;"
+                                            onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'"
+                                            title="Öneriyi Onayla">
+                                        <i class="fas fa-check"></i> Onayla
+                                    </button>
+                                    <button onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')" 
+                                            style="background:#64748b; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700; transition:all 0.2s;"
+                                            onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'"
+                                            title="Öneriyi Düzenle">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        displayName = "Kişi Ata";
+                        avatarIcon = '<i class="fas fa-user-plus" style="font-size: 0.85rem;"></i>';
+                        avatarBg = "white";
+                        avatarColor = "#94a3b8";
+                        avatarBorder = "2px dashed var(--primary)";
+                        
+                        nameBoxHtml = `
+                            <div style="font-size:0.65rem; font-weight:800; color:var(--primary-dark); 
+                                 text-align:center; background:var(--primary-light); 
+                                 padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
+                                 onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
+                                 title="Konuşmacı tanımlamak için tıklayın">
+                                Kişi Ata
+                            </div>
+                        `;
+                    }
+                    
+                    const rawSpeaker = seg.speaker && seg.speaker.includes("SPEAKER_") ? seg.speaker.replace("SPEAKER_", "S") : "";
 
                     return `
-                        <div class="segment-item" style="padding: 1rem 1.5rem; align-items: flex-start; gap: 20px;">
-                            <div id="speaker-box-${seg.id}" style="display:flex; flex-direction:column; align-items:center; min-width:100px; gap: 8px;">
+                        <div class="segment-item" style="padding: 1rem 1.5rem; align-items: flex-start; gap: 20px; display: flex; justify-content: space-between;">
+                            <div id="speaker-box-${seg.id}" 
+                                 data-verified="${verifiedName || ''}" 
+                                 data-auto="${autoName || ''}" 
+                                 data-status="${status || ''}" 
+                                 style="display:flex; flex-direction:column; align-items:center; min-width:105px; gap: 8px;">
                                 <div class="speaker-avatar" style="width:42px; height:42px; font-size:1rem; 
-                                     background:${isUnknown ? 'white' : 'var(--primary-light)'}; 
-                                     color:${isUnknown ? '#94a3b8' : 'var(--primary-dark)'}; 
-                                     border: 2px dashed ${isUnknown ? 'var(--primary)' : 'white'};
-                                     cursor:pointer; box-shadow: ${isUnknown ? 'none' : '0 4px 10px rgba(0,0,0,0.04)'};" 
-                                     onclick="showInPlaceEnroll(${seg.id}, '${seg.speaker}')">
+                                     background:${avatarBg}; 
+                                     color:${avatarColor}; 
+                                     border: ${avatarBorder};
+                                     cursor:pointer; box-shadow: ${isUnknown ? 'none' : '0 4px 10px rgba(0,0,0,0.08)'};
+                                     display:flex; align-items:center; justify-content:center;" 
+                                     onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')">
                                      ${avatarIcon}
-                                </div>
+                                 </div>
                                 <div id="name-container-${seg.id}" style="width: 100%; display: flex; flex-direction:column; align-items:center; gap:4px;">
-                                    <div style="font-size:0.65rem; font-weight:800; color:${isUnknown ? 'var(--primary-dark)' : 'var(--bg-dark)'}; 
-                                         text-align:center; background:${isUnknown ? 'var(--primary-light)' : '#f1f5f9'}; 
-                                         padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
-                                         onclick="showInPlaceEnroll(${seg.id}, '${seg.speaker}')">
-                                        ${displayName}
-                                    </div>
-                                    ${isUnknown && rawSpeaker ? `<span style="font-size:0.55rem; color:#94a3b8; font-weight:700; letter-spacing:0.5px;">${rawSpeaker}</span>` : ''}
+                                    ${nameBoxHtml}
+                                    ${rawSpeaker ? `<span style="font-size:0.55rem; color:#94a3b8; font-weight:700; letter-spacing:0.5px;">${rawSpeaker}</span>` : ''}
                                 </div>
                             </div>
                             <div style="flex:1; padding-top: 5px;">
-                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
-                                    <span style="font-family:monospace; font-size:0.75rem; color:var(--primary-dark); font-weight:800; background:rgba(251,191,36,0.1); padding:2px 6px; border-radius:4px;">
-                                        ${formatTime(seg.start)}
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                                    <span style="font-family:monospace; font-size:0.75rem; color:var(--primary-dark); font-weight:800; background:rgba(251,191,36,0.1); padding:2px 8px; border-radius:4px;">
+                                        ${formatTime(seg.start)} - ${formatTime(seg.end)}
                                     </span>
                                 </div>
                                 <p class="segment-text" style="font-size:0.95rem; line-height:1.6; color:#1e293b;">${seg.text}</p>
+                            </div>
+                            <div style="align-self: flex-start; padding-left: 10px; padding-top: 5px;">
+                                <button onclick="playSegment(${seg.start}, ${seg.end})" 
+                                        style="background:var(--primary-light); color:var(--primary-dark); border:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; transition:0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05);"
+                                        onmouseover="this.style.background='var(--primary)'; this.style.color='var(--bg-dark)'; this.style.transform='scale(1.1)';"
+                                        onmouseout="this.style.background='var(--primary-light)'; this.style.color='var(--primary-dark)'; this.style.transform='scale(1)';"
+                                        title="Bu kesiti dinle">
+                                    <i class="fas fa-play" style="margin-left:2px; font-size: 0.7rem;"></i>
+                                </button>
                             </div>
                         </div>
                     `;
                 }).join('');
 
+                if (silent) {
+                    data.segments.forEach(seg => {
+                        const speakerBox = document.getElementById(`speaker-box-${seg.id}`);
+                        if (speakerBox) {
+                            const currentVerified = speakerBox.getAttribute('data-verified');
+                            const currentAuto = speakerBox.getAttribute('data-auto');
+                            const currentStatus = speakerBox.getAttribute('data-status');
+                            
+                            const newVerified = seg.verified_person_name || '';
+                            const newAuto = seg.auto_person_name || '';
+                            const newStatus = seg.verification_status || '';
+                            
+                            if (currentVerified !== newVerified || currentAuto !== newAuto || currentStatus !== newStatus) {
+                                updateSegmentDOM(seg);
+                            }
+                        }
+                    });
+                    return;
+                }
+
+                const isAutoScanActive = globalAutoScanActive;
+                const isIngestionRunning = data.status !== 'completed';
+
+                let badgeHtml = "";
+                if (isIngestionRunning) {
+                    badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-spinner fa-spin"></i> Dosya İşleniyor...</span>`;
+                } else if (isAutoScanActive) {
+                    badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-fingerprint fa-spin"></i> Yapay Zeka Eşleştiriyor...</span>`;
+                } else {
+                    badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-check-circle"></i> Kütüphanede</span>`;
+                }
+
+                const statusBadge = `<span id="loader-badge-${id}">${badgeHtml}</span>`;
+
+
+
+                const animationStyle = silent ? "" : "animation: fadeIn 0.3s ease-out;";
                 content.innerHTML = `
-                    <div style="animation: fadeIn 0.3s ease-out;">
+                    <div style="${animationStyle}">
                         <!-- HEADER & PLAYER (Daha Dar) -->
                         <div style="background:white; border:1px solid var(--border); border-radius:24px; padding:1rem 1.5rem; margin-bottom:1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
                             <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <h2 style="font-size:1.1rem; font-weight:800;">${data.file_name}</h2>
-                                <audio controls style="height: 30px; width: 300px;"><source src="${API}/audio/${data.file_name}"></audio>
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <h2 style="font-size:1.1rem; font-weight:800; margin:0;">${data.file_name}</h2>
+                                    ${statusBadge}
+                                </div>
+                                <audio id="mainAudioPlayer" controls style="height: 30px; width: 300px;"><source src="${API}/audio/${data.file_name}"></audio>
                                 <span style="font-size:0.8rem; color:#94a3b8; font-weight:600;">${formatTime(data.duration)}</span>
                             </div>
                         </div>
 
+
+
                         <!-- AI ACTION BUTTONS -->
                         <div style="display:flex; gap:8px; margin-bottom:1.5rem; animation: fadeIn 0.5s ease-out; flex-wrap: wrap;">
                             <button class="ai-btn" onclick="runAI('summary_general', event)">
-                                <i class="fas fa-file-alt"></i> Genel Özet
+                                <i class="fas fa-file-alt"></i> Genel Özet ${ai_results.summary_general ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
                             </button>
                             <button class="ai-btn" onclick="runAI('summary_topic', event)">
-                                <i class="fas fa-sitemap"></i> Konu Bazlı Özet
+                                <i class="fas fa-sitemap"></i> Konu Bazlı Özet ${ai_results.summary_topic ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
                             </button>
                             <button class="ai-btn" onclick="runAI('risk_assessment', event)">
-                                <i class="fas fa-exclamation-triangle"></i> Risk & Önlem
+                                <i class="fas fa-exclamation-triangle"></i> Risk & Önlem ${ai_results.risk_assessment ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
                             </button>
                             <button class="ai-btn" onclick="runAI('terms', event)">
-                                <i class="fas fa-book"></i> Kavramlar & Terimler
+                                <i class="fas fa-book"></i> Kavramlar & Terimler ${ai_results.terms ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
                             </button>
                         </div>
 
@@ -1276,7 +1963,7 @@
                                 <span><i class="fas fa-align-left" style="color:var(--primary); margin-right:8px;"></i> TRANSKRİPT AKIŞI</span>
                                 <span style="font-size:0.7rem; color:var(--text-light); font-weight:600;">${data.segments.length} Segment</span>
                             </div>
-                            <div style="max-height: calc(100vh - 280px); overflow-y: auto; padding: 0.5rem 0;">${segmentsHtml}</div>
+                            <div id="transcriptSegmentsList" style="max-height: calc(100vh - 280px); overflow-y: auto; padding: 0.5rem 0;">${segmentsHtml}</div>
                         </div>
 
                         <!-- FLOATING AI CHAT WIDGET (SAĞ ALT) -->
@@ -1320,6 +2007,20 @@
 
                     </div>
                 `;
+                // Check if we need to poll for auto-scan results (either ingestion is running, segments are pending, or background thread is active)
+                const hasPendingAutoScan = data.segments.some(seg => !seg.verification_status);
+
+                if (isIngestionRunning || hasPendingAutoScan || isAutoScanActive) {
+                    if (!autoScanPollInterval) {
+                        startBackgroundAutoScanPolling(id);
+                    }
+                } else {
+                    stopBackgroundAutoScanPolling();
+                    const finalBadge = document.getElementById(`loader-badge-${id}`);
+                    if (finalBadge) {
+                        finalBadge.innerHTML = `<span style="font-size: 0.65rem; font-weight: 800; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-check-circle"></i> Kütüphanede</span>`;
+                    }
+                }
             } catch (err) { content.innerHTML = '<p>Yüklenemedi.</p>'; }
         }
 
@@ -1461,7 +2162,15 @@
                     card.style.borderColor = '#10b981';
                     card.style.background = '#f0fdf4';
                     formDiv.innerHTML = `<div style="padding:14px; text-align:center; color:#166534; font-weight:800; font-size:0.9rem;"><i class="fas fa-check-circle" style="margin-right:8px;"></i>${name} olarak atandı!</div>`;
-                    setTimeout(() => { card.style.opacity = '0.5'; card.style.transform = 'scale(0.98)'; }, 1500);
+                    setTimeout(() => { 
+                        card.style.opacity = '0'; 
+                        card.style.transform = 'scale(0.95)';
+                        card.style.transition = 'all 0.5s ease';
+                        // Live Update: Sayfayı yenile ve atanan sesin listeden kaybolmasını sağla
+                        setTimeout(() => {
+                            loadIdentification();
+                        }, 500);
+                    }, 1500);
                 } else {
                     formDiv.innerHTML = `<div style="padding:14px; text-align:center; color:#ef4444; font-weight:700;">${data.detail || 'Hata oluştu'}</div>`;
                 }
@@ -1469,6 +2178,8 @@
                 formDiv.innerHTML = '<div style="padding:14px; text-align:center; color:#ef4444; font-weight:700;">Bağlantı hatası!</div>';
             }
         }
+
+
 
         window.onload = loadDashboard;
     </script>
