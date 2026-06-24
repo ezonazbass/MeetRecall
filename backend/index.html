@@ -1074,24 +1074,30 @@
                 </div>
             `;
 
-            let itemsHtml = data.map(rec => `
-                <div class="record-card-mini" id="mini-${rec.id}" onclick="openDetailInSplit(${rec.id})" style="position: relative; display: flex; align-items: center; justify-content: space-between;">
+            let itemsHtml = data.map(rec => {
+                const isFailed = rec.status === 'failed';
+                const errorTip = isFailed && rec.error_message ? rec.error_message.replace(/'/g, "\\'") : '';
+                return `
+                <div class="record-card-mini" id="mini-${rec.id}" onclick="openDetailInSplit(${rec.id})" style="position: relative; display: flex; align-items: center; justify-content: space-between; ${isFailed ? 'border-left: 3px solid #ef4444;' : ''}">
                     <div style="display: flex; align-items: center; gap: 10px; flex: 1; overflow: hidden;">
-                        <div class="mini-icon"><i class="fas fa-microphone"></i></div>
+                        <div class="mini-icon" style="${isFailed ? 'background:#fee2e2; color:#ef4444;' : ''}"><i class="fas fa-microphone"></i></div>
                         <div style="flex:1; overflow:hidden;">
                             <div class="mini-title">${rec.file_name}</div>
-                            <div class="mini-meta">${new Date(rec.created_at).toLocaleDateString()} • ${formatTime(rec.duration)}</div>
+                            <div class="mini-meta">
+                                ${new Date(rec.created_at).toLocaleDateString()} • ${formatTime(rec.duration)}
+                                ${isFailed ? `<span title="${errorTip}" style="margin-left:6px; background:#fee2e2; color:#ef4444; font-size:0.65rem; font-weight:800; padding:2px 7px; border-radius:6px; cursor:default;">HATA</span>` : ''}
+                            </div>
                         </div>
                     </div>
-                    <button onclick="event.stopPropagation(); deleteRecording(${rec.id}, '${rec.file_name.replace(/'/g, "\\'")}')" 
+                    <button onclick="event.stopPropagation(); deleteRecording(${rec.id}, '${rec.file_name.replace(/'/g, "\\'")}')"
                             style="background: none; border: none; color: #94a3b8; cursor: pointer; padding: 8px; transition: 0.2s;"
-                            onmouseover="this.style.color='#ef4444'" 
-                            onmouseout="this.style.color='#94a3b8'" 
+                            onmouseover="this.style.color='#ef4444'"
+                            onmouseout="this.style.color='#94a3b8'"
                             title="Kaydı Sil">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
-            `).join('');
+            `}).join('');
 
             listContainer.innerHTML = searchHtml + itemsHtml;
         }

@@ -1,100 +1,262 @@
+"""
+PERSON ASSIGNMENT SERVICE
+--------------------------
+Konuşmacı atama, kayıt ve otomatik tarama işlemlerini yönetir.
+"""
+
 import os
-import torch
-import soundfile as sf
+import threading
 import storage
-from vector_service import get_vector_service
+from quality_gate import extract_segment_embedding, MIN_DURATION_SECONDS, MIN_TRANSCRIPT_LENGTH
+
+
+def scan_unverified_segments_in_run(run_id, threshold=0.6):
+    """
+    Bir diarization run'ındaki doğrulanmamış segmentleri Qdrant'tan gelen
+    ses parmak izleriyle otomatik olarak eşleştirir.
+
+    Spinning icon akışı:
+      1. Tüm segmentleri 'processing' yap  → arayüzde spinner gösterilir
+      2. Her segment için embedding üret + Qdrant'ta ara
+      3. Eşleşme varsa auto_person_id güncelle, verification_status = 'auto_matched' / 'completed'
+      4. Tamamlanınca identification_status = 'completed'
+    """
+    from vector_service import get_vector_service
+    from db import get_connection
+
+    print(f"[AutoScan] Run #{run_id} için otomatik tarama başlatıldı...")
+
+    # Doğrulanmamış segmentleri getir
+    segments = storage.get_segments_by_run(run_id)
+    unverified = [
+        s for s in segments
+        if s.get('verification_status') not in ('verified',)
+        and s.get('verified_person_id') is None
+    ]
+
+    if not unverified:
+        print(f"[AutoScan] Run #{run_id}: Taranacak doğrulanmamış segment yok.")
+        # Bu run'ın kayıt ID'sini bul ve identification_status'u güncelle
+        try:
+            conn = get_connection()
+            row = conn.execute("SELECT recording_id FROM diarization_runs WHERE id = ?", (run_id,)).fetchone()
+            conn.close()
+            if row:
+                storage.update_recording_step_status(row['recording_id'], identification_status='completed',
+                                                     auto_scan_status='completed')
+        except Exception:
+            pass
+        return
+
+    # 1. Tüm doğrulanmamış segmentleri 'processing' olarak işaretle → spinner
+    conn = get_connection()
+    cur = conn.cursor()
+    for seg in unverified:
+        cur.execute(
+            "UPDATE speaker_segments SET verification_status = 'processing' WHERE id = ?",
+            (seg['id'],)
+        )
+    conn.commit()
+
+    # Bu run'a ait recording_id'yi bul
+    row = conn.execute("SELECT recording_id FROM diarization_runs WHERE id = ?", (run_id,)).fetchone()
+    recording_id = row['recording_id'] if row else None
+    conn.close()
+
+    if recording_id:
+        storage.update_recording_step_status(recording_id, identification_status='processing',
+                                             auto_scan_status='processing')
+
+    try:
+        service = get_vector_service()
+    except Exception as e:
+        print(f"[AutoScan] VectorService yüklenemedi: {e}")
+        # Segmentleri pending'e geri çek
+        conn = get_connection()
+        cur = conn.cursor()
+        for seg in unverified:
+            cur.execute(
+                "UPDATE speaker_segments SET verification_status = NULL WHERE id = ?",
+                (seg['id'],)
+            )
+        conn.commit()
+        conn.close()
+        return
+
+    matched_count = 0
+    for seg in unverified:
+        seg_id = seg['id']
+
+        # Kalite kontrolü: çok kısa veya metinsiz segmentleri atla
+        duration = seg.get('duration_seconds') or ((seg.get('end_time') or 0) - (seg.get('start_time') or 0))
+        transcript = seg.get('transcript_text') or ''
+        if duration < MIN_DURATION_SECONDS or len(transcript.strip()) < MIN_TRANSCRIPT_LENGTH:
+            # 'completed' yap ama kişi atama
+            conn = get_connection()
+            conn.execute(
+                "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                (seg_id,)
+            )
+            conn.commit()
+            conn.close()
+            continue
+
+        # Embedding üret
+        vector = extract_segment_embedding(seg, service)
+        if not vector:
+            conn = get_connection()
+            conn.execute(
+                "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                (seg_id,)
+            )
+            conn.commit()
+            conn.close()
+            continue
+
+        # Qdrant'ta ara
+        try:
+            results = service.search_speaker(vector, top_k=1, score_threshold=threshold)
+        except Exception as search_err:
+            print(f"[AutoScan] Segment #{seg_id} Qdrant arama hatası: {search_err}")
+            conn = get_connection()
+            conn.execute(
+                "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                (seg_id,)
+            )
+            conn.commit()
+            conn.close()
+            continue
+
+        if results:
+            best = results[0]
+            person_id = best.get('person_id')
+            score = best.get('score', 0.0)
+
+            if person_id:
+                storage.update_segment_auto_match(seg_id, person_id, score, 'auto_matched')
+                matched_count += 1
+                print(f"[AutoScan] Segment #{seg_id} → Person #{person_id} (skor: {score:.3f})")
+            else:
+                conn = get_connection()
+                conn.execute(
+                    "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                    (seg_id,)
+                )
+                conn.commit()
+                conn.close()
+        else:
+            conn = get_connection()
+            conn.execute(
+                "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                (seg_id,)
+            )
+            conn.commit()
+            conn.close()
+
+    if recording_id:
+        storage.update_recording_step_status(recording_id, identification_status='completed',
+                                             auto_scan_status='completed')
+
+    print(f"[AutoScan] Run #{run_id} tamamlandı. {matched_count}/{len(unverified)} segment eşleşti.")
+
+
+def start_background_scan(run_id):
+    """Arka planda otomatik tarama başlatır (daemon thread)."""
+    if run_id is None:
+        return
+    t = threading.Thread(
+        target=scan_unverified_segments_in_run,
+        args=(run_id,),
+        name=f"BgScan-Run{run_id}",
+        daemon=True
+    )
+    t.start()
+    print(f"[AutoScan] Run #{run_id} için arka plan tarama thread'i başlatıldı.")
+
 
 def enroll_person_from_segment(segment_id, person_name):
     """
-    Ağır AI işlemlerini (Ses Kesme + Vektör Üretme) yöneten bağımsız servis fonksiyonu.
-    Bu servis app.py'yi hafifletir ve AI mantığını tek merkezde toplar.
+    Seçilen segmentten ses parmak izi üretir, Qdrant'a kaydeder
+    ve aynı etiketli tüm segmentleri doğrulanmış olarak işaretler.
+    Ardından run genelinde otomatik tarama tetikler.
     """
-    # 1. Segment verisini al
+    import torch
+    import soundfile as sf
+    from vector_service import get_vector_service
+
     seg = storage.get_segment(segment_id)
     if not seg:
         return False, "Hata: Segment veritabanında bulunamadı."
 
     try:
-        # 2. Ses dosyasından ilgili kesiti oku
         audio_path = seg['file_path']
         if not os.path.exists(audio_path):
             return False, f"Hata: Ses dosyası bulunamadı: {audio_path}"
-            
+
         info = sf.info(audio_path)
         fs = info.samplerate
         start_sample = int(seg['start_time'] * fs)
         end_sample = int(seg['end_time'] * fs)
         frames_to_read = end_sample - start_sample
-        
-        # Sadece ilgili kısmı diskten oku (Ultra hızlı!)
+
         data, _ = sf.read(audio_path, frames=frames_to_read, start=start_sample)
-        
-        # Kesiti Tensor'e çevir (VectorService'in beklediği format)
+
         if len(data.shape) == 1:
             signal = torch.from_numpy(data).unsqueeze(0).float()
         else:
             signal = torch.from_numpy(data).T.float()
-            
-        # 3. Vektör (Embedding) üret
-        # Not: get_vector_service() içindeki lazy loading sayesinde model burada yüklenir.
+
         service = get_vector_service()
         vector = service.get_embedding((signal, fs))
-        
+
         if not vector:
             return False, "Hata: Ses parmak izi üretilemedi."
 
-        # 4. Veritabanı Kayıtları (SQLite & Qdrant Senkronizasyonu)
-        # SQLite'a kişiyi ekle
+        # Kişiyi kaydet / getir
         person_id = storage.add_person(full_name=person_name)
-        
-        # Qdrant'a ses parmak izini kaydet (Kalite Kapısı kontrollerini yaparak)
-        import quality_gate
-        from db import get_connection
-        
+
+        # Kalite kontrolü geçiyorsa Qdrant'a yaz
         duration = seg.get('duration_seconds') or ((seg.get('end_time') or 0) - (seg.get('start_time') or 0))
         transcript = seg.get('transcript_text') or ''
-        is_overlap = "OVERLAP" in (seg.get('speaker_label') or '').upper() or "OVERLAP" in transcript.upper()
-        
-        if duration >= quality_gate.MIN_DURATION_SECONDS and len(transcript.strip()) >= quality_gate.MIN_TRANSCRIPT_LENGTH and not is_overlap:
+        is_overlap = "OVERLAP" in (seg.get('speaker_label') or '').upper()
+
+        if duration >= MIN_DURATION_SECONDS and len(transcript.strip()) >= MIN_TRANSCRIPT_LENGTH and not is_overlap:
+            sample_quality = "excellent" if duration >= 6.0 else "good"
             point_id = service.upsert_speaker(
-                person_id=person_id, 
-                person_name=person_name, 
+                person_id=person_id,
+                person_name=person_name,
                 vector=vector,
                 payload={
                     "segment_id": segment_id,
                     "recording_id": seg.get('recording_id'),
                     "duration_seconds": round(duration, 2),
-                    "sample_quality": "excellent" if duration >= 6.0 else "good"
+                    "sample_quality": sample_quality
                 }
             )
-            # SQLite person_voice_samples tablosunu güncelle
+            from db import get_connection
             conn = get_connection()
-            cur = conn.cursor()
-            cur.execute("DELETE FROM person_voice_samples WHERE segment_id = ?", (segment_id,))
+            conn.execute("DELETE FROM person_voice_samples WHERE segment_id = ?", (segment_id,))
             conn.commit()
             conn.close()
-            
+
             storage.add_person_voice_sample(
                 person_id=person_id,
                 segment_id=segment_id,
                 qdrant_point_id=point_id,
-                sample_quality="excellent" if duration >= 6.0 else "good"
+                sample_quality=sample_quality
             )
-            
-        # 5. Aynı etiketli tüm segmentleri SQLite'ta hızlıca doğrula (Akustik Çapraz Doğrulama kaldırıldı)
+
+        # Aynı etiketli tüm segmentleri doğrulanmış yap
         run_id = seg['diarization_run_id']
         old_label = seg['speaker_label']
         storage.update_segments_by_label_manual(run_id, old_label, person_id, person_name)
-        
-        # 6. GLOBAL TETİKLEYİCİ: Diğer tüm kayıtlardaki bilinmeyen sesleri bu yeni bilgiyle tara
-        print(f"[INFO] {person_name} için global kütüphane taraması başlatılıyor...")
-        import identify_speakers
-        import threading
-        threading.Thread(target=identify_speakers.run_speaker_identification, name="GlobalIdentify").start()
-        
-        print(f"[SUCCESS] {person_name} başarıyla sisteme kaydedildi ve etiket yayılımı yapıldı.")
-        return True, f"{person_name} başarıyla kaydedildi. Tüm kütüphane arka planda bu yeni ses örneğiyle taranıyor."
+
+        # Arka planda bu run için otomatik tarama başlat
+        start_background_scan(run_id)
+
+        print(f"[Enroll] {person_name} başarıyla kaydedildi. Run #{run_id} arka planda taranıyor.")
+        return True, f"{person_name} başarıyla kaydedildi. Diğer segmentler arka planda taranıyor."
 
     except Exception as e:
-        print(f"[ERROR] [Service Error] {str(e)}")
+        print(f"[Enroll ERROR] {e}")
         return False, f"Beklenmedik bir hata oluştu: {str(e)}"

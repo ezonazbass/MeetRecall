@@ -136,10 +136,14 @@ def sync_recordings_simple():
 
 def import_and_process_segments(recording_id, json_path):
     """JSON transkriptini işler ve DB'ye kaydeder."""
+    storage.update_recording_step_status(recording_id, transcription_status='processing')
+
     processed_segments = process_whisper_json(str(json_path))
     if not processed_segments:
+        storage.update_recording_step_status(recording_id, transcription_status='failed')
+        storage.update_recording_status(recording_id, 'failed', error_message='JSON dosyasında segment bulunamadı veya okunamadı.')
         return False
-        
+
     run_id = storage.add_diarization_run(recording_id)
     for s in processed_segments:
         storage.add_speaker_segment(run_id, {
@@ -149,6 +153,24 @@ def import_and_process_segments(recording_id, json_path):
             'transcript_text': s.get('transcript_text', ''),
             'confidence': s.get('confidence', 1.0)
         })
+
+    # Süre bilgisini güncelle
+    try:
+        duration = get_audio_duration(
+            storage.get_recording(recording_id)['file_path']
+        )
+        if duration is None and processed_segments:
+            duration = processed_segments[-1].get('end_time', 0)
+        if duration:
+            from db import get_connection
+            conn = get_connection()
+            conn.execute("UPDATE recordings SET duration_seconds = ? WHERE id = ?", (duration, recording_id))
+            conn.commit()
+            conn.close()
+    except Exception as dur_err:
+        print(f"[Ingestion] Süre güncellenirken hata: {dur_err}")
+
+    storage.update_recording_step_status(recording_id, transcription_status='completed')
     return True
 
 def run_ingestion_pipeline():

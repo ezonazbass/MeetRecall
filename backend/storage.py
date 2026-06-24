@@ -2,23 +2,63 @@ from db import get_connection
 
 # --- RECORDINGS (KAYITLAR) İŞLEMLERİ ---
 
-def add_recording(file_name, file_path, duration_seconds=None, status="uploaded"):
+def add_recording(file_name, file_path, duration_seconds=None, status="uploaded", audio_hash=None):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
-        INSERT INTO recordings (file_name, file_path, duration_seconds, status)
-        VALUES (?, ?, ?, ?)
-    """, (file_name, file_path, duration_seconds, status))
+        INSERT INTO recordings (file_name, file_path, duration_seconds, status, audio_hash)
+        VALUES (?, ?, ?, ?, ?)
+    """, (file_name, file_path, duration_seconds, status, audio_hash))
     rec_id = cur.lastrowid
     conn.commit()
     conn.close()
     return rec_id
 
-def update_recording_status(recording_id, status):
-    """Sadece durum günceller, hata payı yoktur."""
+def get_recording_by_hash(audio_hash):
+    """SHA-256 hash değerine göre tekrar eden ses yüklemelerini önler."""
+    if not audio_hash:
+        return None
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("UPDATE recordings SET status = ? WHERE id = ?", (status, recording_id))
+    row = cur.execute("SELECT * FROM recordings WHERE audio_hash = ?", (audio_hash,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def update_recording_step_status(recording_id, transcription_status=None, identification_status=None,
+                                  summary_status=None, auto_scan_status=None, status=None):
+    """Kayıt için bireysel adım durumlarını (transcription, identification, summary, auto_scan) günceller."""
+    conn = get_connection()
+    cur = conn.cursor()
+    updates = []
+    params = []
+    if transcription_status is not None:
+        updates.append("transcription_status = ?")
+        params.append(transcription_status)
+    if identification_status is not None:
+        updates.append("identification_status = ?")
+        params.append(identification_status)
+    if summary_status is not None:
+        updates.append("summary_status = ?")
+        params.append(summary_status)
+    if auto_scan_status is not None:
+        updates.append("auto_scan_status = ?")
+        params.append(auto_scan_status)
+    if status is not None:
+        updates.append("status = ?")
+        params.append(status)
+    if updates:
+        params.append(recording_id)
+        cur.execute(f"UPDATE recordings SET {', '.join(updates)} WHERE id = ?", params)
+        conn.commit()
+    conn.close()
+
+def update_recording_status(recording_id, status, error_message=None):
+    conn = get_connection()
+    cur = conn.cursor()
+    if error_message is not None:
+        cur.execute("UPDATE recordings SET status = ?, error_message = ? WHERE id = ?", (status, error_message, recording_id))
+    else:
+        cur.execute("UPDATE recordings SET status = ? WHERE id = ?", (status, recording_id))
     conn.commit()
     conn.close()
 
@@ -141,17 +181,42 @@ def delete_recording(recording_id, force_delete_qdrant=False):
 
 # --- DIARIZATION RUNS (ANALİZLER) İŞLEMLERİ ---
 
-def add_diarization_run(recording_id, model_name="whisper-x", model_version="v3", language="tr"):
+def add_diarization_run(recording_id, model_name="whisper-x", model_version="v3", language="tr", is_active=1):
     conn = get_connection()
     cur = conn.cursor()
+    # Yeni run eklenince önceki run'ların is_active = 0 yapılır
+    cur.execute("UPDATE diarization_runs SET is_active = 0 WHERE recording_id = ?", (recording_id,))
     cur.execute("""
-        INSERT INTO diarization_runs (recording_id, model_name, model_version, language)
-        VALUES (?, ?, ?, ?)
-    """, (recording_id, model_name, model_version, language))
+        INSERT INTO diarization_runs (recording_id, model_name, model_version, language, is_active)
+        VALUES (?, ?, ?, ?, ?)
+    """, (recording_id, model_name, model_version, language, is_active))
     run_id = cur.lastrowid
     conn.commit()
     conn.close()
     return run_id
+
+def set_active_diarization_run(recording_id, run_id):
+    """Belirli bir diarization run'ı aktif olarak işaretler, diğerlerini pasif yapar."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("UPDATE diarization_runs SET is_active = 0 WHERE recording_id = ?", (recording_id,))
+    cur.execute("UPDATE diarization_runs SET is_active = 1 WHERE id = ? AND recording_id = ?", (run_id, recording_id))
+    conn.commit()
+    conn.close()
+
+def get_diarization_runs_by_recording(recording_id):
+    """Bir kayıt için tüm diarization run'larını döner."""
+    conn = get_connection()
+    cur = conn.cursor()
+    rows = cur.execute("""
+        SELECT id, recording_id, model_name, model_version, language, is_active, created_at,
+               (SELECT COUNT(*) FROM speaker_segments WHERE diarization_run_id = diarization_runs.id) as segment_count
+        FROM diarization_runs
+        WHERE recording_id = ?
+        ORDER BY id DESC
+    """, (recording_id,)).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
 
 # --- SPEAKER SEGMENTS (KONUŞMACI PARÇALARI) İŞLEMLERİ ---
 
@@ -296,11 +361,18 @@ def add_person_voice_sample(person_id, segment_id, qdrant_point_id=None, sample_
 def get_latest_run_id(recording_id):
     conn = get_connection()
     cur = conn.cursor()
+    # Önce aktif run'ı bul, yoksa en yenisini döndür
     row = cur.execute("""
-        SELECT id FROM diarization_runs 
-        WHERE recording_id = ? 
+        SELECT id FROM diarization_runs
+        WHERE recording_id = ? AND is_active = 1
         ORDER BY id DESC LIMIT 1
     """, (recording_id,)).fetchone()
+    if not row:
+        row = cur.execute("""
+            SELECT id FROM diarization_runs
+            WHERE recording_id = ?
+            ORDER BY id DESC LIMIT 1
+        """, (recording_id,)).fetchone()
     conn.close()
     return row['id'] if row else None
 

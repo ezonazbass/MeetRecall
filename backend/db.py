@@ -16,10 +16,9 @@ def init_db():
     conn = get_connection()
     cur = conn.cursor()
 
-    # Foreign key desteğini aktif edelim
     cur.execute("PRAGMA foreign_keys = ON;")
 
-    # 1. Recordings (Ana Kayıtlar)
+    # 1. Recordings
     cur.execute("""
         CREATE TABLE IF NOT EXISTS recordings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,11 +26,16 @@ def init_db():
             file_path TEXT NOT NULL,
             duration_seconds REAL,
             status TEXT,
+            transcription_status TEXT DEFAULT 'pending',
+            identification_status TEXT DEFAULT 'pending',
+            summary_status TEXT DEFAULT 'pending',
+            auto_scan_status TEXT DEFAULT 'pending',
+            audio_hash TEXT,
             created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
         )
     """)
 
-    # AI Analiz Sonuçları Tablosu
+    # AI Analiz Sonuçları
     cur.execute("""
         CREATE TABLE IF NOT EXISTS ai_analysis (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,7 +48,7 @@ def init_db():
         )
     """)
 
-    # 2. Diarization Runs (Analiz İşlemleri)
+    # 2. Diarization Runs
     cur.execute("""
         CREATE TABLE IF NOT EXISTS diarization_runs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,12 +56,13 @@ def init_db():
             model_name TEXT,
             model_version TEXT,
             language TEXT,
+            is_active INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
             FOREIGN KEY (recording_id) REFERENCES recordings (id) ON DELETE CASCADE
         )
     """)
 
-    # 3. Speaker Segments (Konuşmacı Parçaları)
+    # 3. Speaker Segments
     cur.execute("""
         CREATE TABLE IF NOT EXISTS speaker_segments (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,7 +82,7 @@ def init_db():
         )
     """)
 
-    # 4. Persons (Tanımlı Kişiler)
+    # 4. Persons
     cur.execute("""
         CREATE TABLE IF NOT EXISTS persons (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -88,7 +93,7 @@ def init_db():
         )
     """)
 
-    # 5. Person Voice Samples (Ses Örnekleri / Vektör Eşleşmeleri)
+    # 5. Person Voice Samples
     cur.execute("""
         CREATE TABLE IF NOT EXISTS person_voice_samples (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,7 +108,7 @@ def init_db():
         )
     """)
 
-    # 6. Speaker Verifications (Manuel Doğrulama Kayıtları)
+    # 6. Speaker Verifications
     cur.execute("""
         CREATE TABLE IF NOT EXISTS speaker_verifications (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -118,4 +123,58 @@ def init_db():
     """)
 
     conn.commit()
+
+    # --- MIGRATION: Eksik sütunları mevcut tablolara ekle ---
+    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(recordings)").fetchall()}
+
+    migrations = {
+        "transcription_status": "ALTER TABLE recordings ADD COLUMN transcription_status TEXT DEFAULT 'pending'",
+        "identification_status": "ALTER TABLE recordings ADD COLUMN identification_status TEXT DEFAULT 'pending'",
+        "summary_status":        "ALTER TABLE recordings ADD COLUMN summary_status TEXT DEFAULT 'pending'",
+        "auto_scan_status":      "ALTER TABLE recordings ADD COLUMN auto_scan_status TEXT DEFAULT 'pending'",
+        "audio_hash":            "ALTER TABLE recordings ADD COLUMN audio_hash TEXT",
+        "error_message":         "ALTER TABLE recordings ADD COLUMN error_message TEXT",
+    }
+    for col, sql in migrations.items():
+        if col not in existing_cols:
+            try:
+                cur.execute(sql)
+                print(f"[DB Migration] '{col}' sütunu recordings tablosuna eklendi.")
+            except Exception as e:
+                print(f"[DB Migration Warning] '{col}': {e}")
+
+    run_cols = {row[1] for row in cur.execute("PRAGMA table_info(diarization_runs)").fetchall()}
+    if "is_active" not in run_cols:
+        try:
+            cur.execute("ALTER TABLE diarization_runs ADD COLUMN is_active INTEGER DEFAULT 0")
+            print("[DB Migration] 'is_active' sütunu diarization_runs tablosuna eklendi.")
+        except Exception as e:
+            print(f"[DB Migration Warning] is_active: {e}")
+
+    conn.commit()
+
+    # --- STARTUP REPAIR: Takılı kalmış 'processing' durumlarını düzelt ---
+    try:
+        cur.execute("""
+            UPDATE recordings
+            SET auto_scan_status = 'pending'
+            WHERE auto_scan_status = 'processing'
+        """)
+        cur.execute("""
+            UPDATE recordings
+            SET identification_status = 'pending'
+            WHERE identification_status = 'processing'
+        """)
+        cur.execute("""
+            UPDATE recordings
+            SET transcription_status = 'failed'
+            WHERE transcription_status = 'processing'
+        """)
+        repaired = conn.total_changes
+        if repaired > 0:
+            print(f"[DB Repair] {repaired} takılı 'processing' durumu düzeltildi.")
+        conn.commit()
+    except Exception as e:
+        print(f"[DB Repair Warning] {e}")
+
     conn.close()
