@@ -70,6 +70,10 @@
             border-left: 4px solid #ef4444;
         }
 
+        .toast-warning {
+            border-left: 4px solid #f59e0b;
+        }
+
         .toast-info {
             border-left: 4px solid #3b82f6;
         }
@@ -502,6 +506,9 @@
             } else if (type === 'error') {
                 icon = 'fa-exclamation-circle';
                 iconColor = '#ef4444';
+            } else if (type === 'warning') {
+                icon = 'fa-exclamation-triangle';
+                iconColor = '#f59e0b';
             }
             
             toast.innerHTML = `
@@ -1381,8 +1388,10 @@
                 const data = await res.json();
                 if (data.status === "success") {
                     const qg = data.quality_gate || {};
-                    if (qg.status === "success") {
-                        console.log(`[Edit] Ses parmak izi Qdrant Cloud'a eklendi! ID: ${qg.qdrant_point_id}`);
+                    if (qg.status === "skipped") {
+                        showToast(`Kişi atandı fakat ses referansı oluşturulamadı: ${qg.reason || 'kalite yetersiz'}`, 'warning');
+                    } else if (qg.status === "error") {
+                        showToast(`Ses referansı kaydedilirken hata oluştu.`, 'warning');
                     }
                     if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
                 } else {
@@ -1411,8 +1420,10 @@
                 const data = await res.json();
                 if (data.status === "success") {
                     const qg = data.quality_gate || {};
-                    if (qg.status === "success") {
-                        console.log(`[Confirm] Ses parmak izi Qdrant Cloud'a eklendi! ID: ${qg.qdrant_point_id}`);
+                    if (qg.status === "skipped") {
+                        showToast(`Onaylandı fakat ses referansı oluşturulamadı: ${qg.reason || 'kalite yetersiz'}`, 'warning');
+                    } else if (qg.status === "error") {
+                        showToast(`Ses referansı kaydedilirken hata oluştu.`, 'warning');
                     }
                     if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
                 } else {
@@ -1543,6 +1554,12 @@
                                                 <div style="font-size: 0.6rem; font-weight: 800; color: #94a3b8; margin-bottom: 6px; letter-spacing: 0.5px;">OTURUM SAYISI</div>
                                                 <div style="font-size: 1.1rem; font-weight: 900; color: var(--primary-dark);">${p.recording_count} Kayıt</div>
                                             </div>
+                                        </div>
+                                        <div style="margin-top: 12px; padding: 10px 15px; border-radius: 14px; display: flex; align-items: center; gap: 8px; ${p.qdrant_sample_count > 0 ? 'background: #f0fdf4; border: 1px solid #bbf7d0;' : 'background: #fff7ed; border: 1px solid #fed7aa;'}">
+                                            <i class="fas ${p.qdrant_sample_count > 0 ? 'fa-fingerprint' : 'fa-exclamation-triangle'}" style="font-size: 0.8rem; color: ${p.qdrant_sample_count > 0 ? '#16a34a' : '#f59e0b'};"></i>
+                                            <span style="font-size: 0.72rem; font-weight: 700; color: ${p.qdrant_sample_count > 0 ? '#16a34a' : '#f59e0b'};">
+                                                ${p.qdrant_sample_count > 0 ? `${p.qdrant_sample_count} ses referansı var` : 'Ses referansı yok — otomatik tanınamaz'}
+                                            </span>
                                         </div>
                                     </div>
                                 `;

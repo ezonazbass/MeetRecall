@@ -328,10 +328,23 @@ def update_segments_by_label_manual(run_id, old_label, person_id, person_name=No
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
-        UPDATE speaker_segments 
+        UPDATE speaker_segments
         SET verified_person_id = ?, verification_status = 'verified'
         WHERE diarization_run_id = ? AND speaker_label = ?
     """, (person_id, run_id, old_label))
+    conn.commit()
+    conn.close()
+
+def suggest_segments_by_label(run_id, speaker_label, person_id, exclude_segment_id):
+    """Tıklanan segment dışındaki aynı label'daki segmentleri auto_matched olarak önerir."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE speaker_segments
+        SET auto_person_id = ?, auto_match_score = 1.0, verification_status = 'auto_matched'
+        WHERE diarization_run_id = ? AND speaker_label = ? AND id != ?
+        AND (verified_person_id IS NULL OR verification_status != 'verified')
+    """, (person_id, run_id, speaker_label, exclude_segment_id))
     conn.commit()
     conn.close()
 

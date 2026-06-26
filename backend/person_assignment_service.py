@@ -246,10 +246,11 @@ def enroll_person_from_segment(segment_id, person_name):
                 sample_quality=sample_quality
             )
 
-        # Aynı etiketli tüm segmentleri doğrulanmış yap
+        # Tıklanan segment verified, aynı label'daki diğerleri auto_matched (öneri)
         run_id = seg['diarization_run_id']
         old_label = seg['speaker_label']
-        storage.update_segments_by_label_manual(run_id, old_label, person_id, person_name)
+        storage.update_segment_verification(segment_id, person_id, status="verified")
+        storage.suggest_segments_by_label(run_id, old_label, person_id, exclude_segment_id=segment_id)
 
         # Arka planda bu run için otomatik tarama başlat
         start_background_scan(run_id)

@@ -676,7 +676,8 @@ def list_persons_detail():
                (SELECT MAX(r.created_at) FROM recordings r
                 JOIN diarization_runs d ON r.id = d.recording_id
                 JOIN speaker_segments s ON d.id = s.diarization_run_id
-                WHERE s.verified_person_id = p.id) as last_activity
+                WHERE s.verified_person_id = p.id) as last_activity,
+               (SELECT COUNT(*) FROM person_voice_samples WHERE person_id = p.id AND is_active = 1) as qdrant_sample_count
         FROM persons p
         ORDER BY p.full_name
     """
