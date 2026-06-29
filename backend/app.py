@@ -1002,12 +1002,13 @@ def confirm_segment_endpoint(segment_id: int):
     gate_result = quality_gate.quality_gate_and_feedback(segment_id, person_id)
 
     if run_id:
-        import person_assignment_service
-        person_assignment_service.start_background_scan(run_id)
+        old_label = seg.get('speaker_label')
+        if old_label:
+            storage.update_segments_by_label_manual(run_id, old_label, person_id)
 
     return {
         "status": "success",
-        "message": "Segment onaylandı ve arka planda bireysel segment taraması başlatıldı.",
+        "message": "Segment ve aynı etiketli diğer segmentler başarıyla doğrulandı.",
         "verification_status": "verified",
         "quality_gate": gate_result
     }
@@ -1044,12 +1045,13 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
     gate_result = quality_gate.quality_gate_and_feedback(segment_id, person_id)
 
     if run_id:
-        import person_assignment_service
-        person_assignment_service.start_background_scan(run_id)
+        old_label = seg.get('speaker_label')
+        if old_label:
+            storage.update_segments_by_label_manual(run_id, old_label, person_id)
 
     return {
         "status": "success",
-        "message": "Segment düzenlendi ve arka planda bireysel segment taraması başlatıldı.",
+        "message": "Segment ve aynı etiketli diğer segmentler başarıyla güncellendi.",
         "verification_status": "verified",
         "quality_gate": gate_result
     }

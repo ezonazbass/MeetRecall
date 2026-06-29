@@ -284,17 +284,13 @@ def enroll_person_from_segment(segment_id, person_name):
                 sample_quality=sample_quality
             )
 
-        # Tıklanan segment verified, aynı label'daki diğerleri auto_matched (öneri)
+        # Aynı label'daki tüm segmentleri doğrudan bu kişiye doğrulanmış (verified) olarak ata
         run_id = seg['diarization_run_id']
         old_label = seg['speaker_label']
-        storage.update_segment_verification(segment_id, person_id, status="verified")
-        storage.suggest_segments_by_label(run_id, old_label, person_id, exclude_segment_id=segment_id)
+        storage.update_segments_by_label_manual(run_id, old_label, person_id)
 
-        # Arka planda bu run için otomatik tarama başlat
-        start_background_scan(run_id)
-
-        print(f"[Enroll] {person_name} başarıyla kaydedildi. Run #{run_id} arka planda taranıyor.")
-        return True, f"{person_name} başarıyla kaydedildi. Diğer segmentler arka planda taranıyor."
+        print(f"[Enroll] {person_name} başarıyla kaydedildi. Aynı gruptaki tüm segmentler güncellendi.")
+        return True, f"{person_name} başarıyla kaydedildi. Aynı gruptaki tüm segmentler güncellendi."
 
     except Exception as e:
         print(f"[Enroll ERROR] {e}")
