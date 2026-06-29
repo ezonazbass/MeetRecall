@@ -123,17 +123,43 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
             conn.close()
             continue
 
-        # Embedding üret
-        vector = extract_segment_embedding(seg, service)
+        # Vektör önbelleğini kontrol et
+        import json
+        vector = None
+        seg_vector_str = seg.get('segment_vector')
+        if seg_vector_str:
+            try:
+                vector = json.loads(seg_vector_str)
+                print(f"[AutoScan] Segment #{seg_id} ses parmak izi veritabanından (önbellekten) yüklendi.")
+            except Exception as json_err:
+                print(f"[AutoScan Warning] Segment #{seg_id} önbellek parse hatası: {json_err}")
+                vector = None
+
         if not vector:
-            conn = get_connection()
-            conn.execute(
-                "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
-                (seg_id,)
-            )
-            conn.commit()
-            conn.close()
-            continue
+            # Embedding üret (Önbellekte yoksa ses dosyasından çıkar)
+            vector = extract_segment_embedding(seg, service)
+            if not vector:
+                conn = get_connection()
+                conn.execute(
+                    "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                    (seg_id,)
+                )
+                conn.commit()
+                conn.close()
+                continue
+            
+            # Üretilen vektörü veritabanına kaydet
+            try:
+                conn = get_connection()
+                conn.execute(
+                    "UPDATE speaker_segments SET segment_vector = ? WHERE id = ?",
+                    (json.dumps(vector), seg_id)
+                )
+                conn.commit()
+                conn.close()
+                print(f"[AutoScan] Segment #{seg_id} ses parmak izi SQLite veritabanına kaydedildi.")
+            except Exception as db_save_err:
+                print(f"[AutoScan Warning] Segment #{seg_id} parmak izi kaydetme hatası: {db_save_err}")
 
         # Qdrant'ta ara
         try:

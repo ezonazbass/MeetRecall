@@ -78,6 +78,7 @@ def init_db():
             auto_match_score REAL,
             verified_person_id INTEGER,
             verification_status TEXT,
+            segment_vector TEXT,
             FOREIGN KEY (diarization_run_id) REFERENCES diarization_runs (id) ON DELETE CASCADE
         )
     """)
@@ -150,6 +151,14 @@ def init_db():
             print("[DB Migration] 'is_active' sütunu diarization_runs tablosuna eklendi.")
         except Exception as e:
             print(f"[DB Migration Warning] is_active: {e}")
+
+    seg_cols = {row[1] for row in cur.execute("PRAGMA table_info(speaker_segments)").fetchall()}
+    if "segment_vector" not in seg_cols:
+        try:
+            cur.execute("ALTER TABLE speaker_segments ADD COLUMN segment_vector TEXT NULL")
+            print("[DB Migration] 'segment_vector' sütunu speaker_segments tablosuna eklendi.")
+        except Exception as e:
+            print(f"[DB Migration Warning] segment_vector: {e}")
 
     conn.commit()
 
