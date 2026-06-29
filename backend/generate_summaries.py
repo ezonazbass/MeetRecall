@@ -77,6 +77,10 @@ def run_ai_analysis():
             try:
                 result = llm_service.analyze_transcript(full_text, a_type)
                 
+                # Gemini rate limit koruması için kısa bekleme
+                import time
+                time.sleep(2)
+                
                 # Sonuçta hata var mı kontrol et
                 is_result_error = any(x in result.lower() for x in ["hata oluştu", "quota exceeded", "limit", "bulunamadı", "token güvenlik sınırı"])
                 

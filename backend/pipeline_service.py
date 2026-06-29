@@ -22,28 +22,15 @@ def run_full_pipeline():
             print(f"[Pipeline Warning] Model isitilamadi: {model_err}")
         
 
-        # 2. ADIM: İşlenmeyi bekleyen veya "Bilinmeyen" konuşmacı içeren kayıtları bul
-        recs = storage.get_all_recordings()
-        
-        # Daha önce taranmamış kayıt var mı kontrol et (auto_scan_status bazlı)
-        unscanned = [r for r in recs if r.get('auto_scan_status') != 'completed']
-
-        if not unscanned:
-            print("[Pipeline] Tüm kayıtlar zaten taranmış. Kimlik tanıma atlanıyor.")
-            return
- 
-        print("\n" + "="*40)
-        print(f"[Pipeline] Konusmaci tanima sureci baslatildi...")
-        print("="*40)
-        
-
-        
-        # 5. ADIM: Otomatik Yapay Zeka Özetleme (Gemini AI Analizleri)
-        # KOTA KORUMASI: Ücretsiz kategoride kota aşımını (Rate Limit / 429) önlemek için
-        # açılışta otomatik toplu analiz üretmeyi devre dışı bıraktık.
-        # Analizler arayüzdeki butonlara tıklandığında "talep üzerine" (on-demand) üretilecek ve önbelleğe alınacaktır.
-        print("[Pipeline] Toplu yapay zeha analiz adimi kota korumasi icin atlandi (Arayuzde talep uzerine calisacaktir).")
-        
+        # 2. ADIM: Otomatik Yapay Zeka Özetleme ve Analiz (Gemini)
+        # Bu adım veritabanını tarar, eksik veya hatalı özetleri tespit edip arka planda tamamlar.
+        print("[Pipeline] Eksik AI analizleri kontrol ediliyor ve otomatik olarak üretiliyor...")
+        try:
+            import generate_summaries
+            generate_summaries.run_ai_analysis()
+        except Exception as summary_err:
+            print(f"[Pipeline Warning] Otomatik AI analizleri üretilirken hata oluştu: {summary_err}")
+            
         print("\n[Pipeline] Arka plan islemleri bitti.\n")
  
     except Exception as e:
