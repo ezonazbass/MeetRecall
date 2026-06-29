@@ -252,8 +252,11 @@ def get_segments_by_run(run_id):
     query = """
         SELECT s.*, 
                p1.full_name as verified_person_name,
-               p2.full_name as auto_person_name
+               p2.full_name as auto_person_name,
+               r.file_path
         FROM speaker_segments s
+        JOIN diarization_runs d ON s.diarization_run_id = d.id
+        JOIN recordings r ON d.recording_id = r.id
         LEFT JOIN persons p1 ON s.verified_person_id = p1.id
         LEFT JOIN persons p2 ON s.auto_person_id = p2.id
         WHERE s.diarization_run_id = ? 
@@ -336,14 +339,15 @@ def update_segments_by_label_manual(run_id, old_label, person_id, person_name=No
     conn.close()
 
 def suggest_segments_by_label(run_id, speaker_label, person_id, exclude_segment_id):
-    """Tıklanan segment dışındaki aynı label'daki segmentleri auto_matched olarak önerir."""
+    """Tıklanan segment dışındaki aynı label'daki completed/atanmamış segmentleri auto_matched olarak önerir."""
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
         UPDATE speaker_segments
         SET auto_person_id = ?, auto_match_score = 1.0, verification_status = 'auto_matched'
         WHERE diarization_run_id = ? AND speaker_label = ? AND id != ?
-        AND (verified_person_id IS NULL OR verification_status != 'verified')
+        AND verified_person_id IS NULL
+        AND (verification_status IN ('completed', 'Unknown') OR verification_status IS NULL)
     """, (person_id, run_id, speaker_label, exclude_segment_id))
     conn.commit()
     conn.close()

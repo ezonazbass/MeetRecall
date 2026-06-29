@@ -195,6 +195,21 @@ async def upload_diarization(audio_file: UploadFile = File(...), json_file: Uplo
             try:
                 import auto_scan_service
                 import threading
+                # Yarış durumunu engellemek için senkron durum güncellemesi yapıyoruz
+                storage.update_recording_step_status(recording_id, auto_scan_status='processing', identification_status='processing')
+                _run_id = storage.get_latest_run_id(recording_id)
+                if _run_id:
+                    from db import get_connection
+                    conn = get_connection()
+                    conn.execute("""
+                        UPDATE speaker_segments 
+                        SET verification_status = 'processing' 
+                        WHERE diarization_run_id = ? 
+                          AND verified_person_id IS NULL 
+                          AND (verification_status IS NULL OR verification_status IN ('processing', 'completed'))
+                    """, (_run_id,))
+                    conn.commit()
+                    conn.close()
                 threading.Thread(target=auto_scan_service.run_auto_scan, args=(recording_id,), name="AutoScanOnUpload", daemon=True).start()
             except Exception as scan_err:
                 print(f"Otomatik eslestirme tetiklenirken uyari: {scan_err}")
@@ -526,6 +541,25 @@ def activate_diarization_run(recording_id: int, run_id: int):
     storage.set_active_diarization_run(recording_id, run_id)
     return {"status": "success", "message": f"Diarization sürümü {run_id} başarıyla aktif edildi."}
 
+@app.post("/recording/{recording_id}/auto-scan")
+def trigger_manual_auto_scan(recording_id: int):
+    """Kayıt için manuel olarak otomatik tarama/eşleştirme işlemini tetikler."""
+    recording = storage.get_recording(recording_id)
+    if not recording:
+        raise HTTPException(status_code=404, detail="Kayıt bulunamadı.")
+        
+    run_id = storage.get_latest_run_id(recording_id)
+    if not run_id:
+        raise HTTPException(status_code=400, detail="Bu kayıt için henüz transkript verisi bulunamadı.")
+        
+    import person_assignment_service
+    person_assignment_service.start_background_scan(run_id)
+    
+    return {
+        "status": "success",
+        "message": "Otomatik tarama işlemi manuel olarak başlatıldı."
+    }
+
 @app.post("/recording/{recording_id}/add-diarization")
 async def add_diarization_to_recording(recording_id: int, json_file: UploadFile = File(...)):
     recording = storage.get_recording(recording_id)
@@ -549,6 +583,21 @@ async def add_diarization_to_recording(recording_id: int, json_file: UploadFile 
             try:
                 import auto_scan_service
                 import threading
+                # Yarış durumunu engellemek için senkron durum güncellemesi yapıyoruz
+                storage.update_recording_step_status(recording_id, auto_scan_status='processing', identification_status='processing')
+                _run_id = storage.get_latest_run_id(recording_id)
+                if _run_id:
+                    from db import get_connection
+                    conn = get_connection()
+                    conn.execute("""
+                        UPDATE speaker_segments 
+                        SET verification_status = 'processing' 
+                        WHERE diarization_run_id = ? 
+                          AND verified_person_id IS NULL 
+                          AND (verification_status IS NULL OR verification_status IN ('processing', 'completed'))
+                    """, (_run_id,))
+                    conn.commit()
+                    conn.close()
                 threading.Thread(target=auto_scan_service.run_auto_scan, args=(recording_id,), name="AutoScanOnAddDiarization", daemon=True).start()
             except Exception as scan_err:
                 print(f"Otomatik eslestirme tetiklenirken uyari: {scan_err}")
@@ -1008,4 +1057,13 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+    from pathlib import Path
+    # Sadece python dosyalarındaki değişikliklerde reload olması, DB/ses dosyaları yazıldığında sunucunun restart atmaması için:
+    uvicorn.run(
+        "app:app", 
+        host="127.0.0.1", 
+        port=8000, 
+        reload=True,
+        reload_dirs=[str(Path(__file__).resolve().parent)],
+        reload_excludes=["*.db", "*.wav", "*.mp3", "*.json", "**/data/*", "**/vector_db/*"]
+    )

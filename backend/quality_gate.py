@@ -15,7 +15,6 @@ Bu sayede kalitesiz/kısa sesler referans havuzunu kirletmez.
 
 import os
 import storage
-from pathlib import Path
 
 # Kalite baraj değerleri
 MIN_DURATION_SECONDS = 3.0

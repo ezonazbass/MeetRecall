@@ -19,12 +19,7 @@ TRANSCRIPT_DIR = DATA_DIR / "raw"
 # --- 🛠️ YARDIMCI SÜRE BULMA FONKSİYONLARI ---
 
 def get_audio_duration(file_path):
-    """Ses dosyasının süresini librosa veya soundfile/torchaudio kullanarak hesaplar."""
-    try:
-        import librosa
-        return librosa.get_duration(path=file_path)
-    except Exception as e:
-        print(f"[Ingestion] librosa get_duration hatasi: {e}")
+    """Ses dosyasının süresini soundfile veya torchaudio kullanarak hesaplar."""
     try:
         import soundfile as sf
         info = sf.info(file_path)
@@ -117,22 +112,6 @@ def process_whisper_json(result_path):
 
 # --- 🚀 İÇERİ AKTARMA (IMPORT) MANTIĞI ---
 
-def sync_recordings_simple():
-    """Sadece dosyaları tarayıp veritabanına ekler (süre bilgisini hesaplayarak)."""
-    conn = get_connection()
-    cur = conn.cursor()
-    existing_files = [row['file_name'] for row in cur.execute("SELECT file_name FROM recordings").fetchall()]
-    
-    synced_count = 0
-    for f in AUDIO_DIR.iterdir():
-        if f.is_file() and f.suffix.lower() in ['.wav', '.mp3', '.m4a']:
-            if f.name not in existing_files:
-                duration = get_audio_duration(str(f.absolute()))
-                storage.add_recording(file_name=f.name, file_path=str(f.absolute()), duration_seconds=duration, status="uploaded")
-                synced_count += 1
-    conn.commit()
-    conn.close()
-    return synced_count
 
 def import_and_process_segments(recording_id, json_path):
     """JSON transkriptini işler ve DB'ye kaydeder."""
@@ -177,10 +156,6 @@ def run_ingestion_pipeline():
     """Tüm içeri aktarma ve işleme sürecini yönetir."""
     print("\n--- VERI KABUL SERVISI BASLATILDI ---")
     
-    # 1. Yeni sesleri bul (Veritabanında olmayanlar)
-    new_files = sync_recordings_simple()
-    if new_files > 0:
-        print(f"[Ingestion] {new_files} yeni ses dosyasi kutuphaneye eklendi.")
     
     # 2. İşlenmeyi bekleyenleri bul
     recs = storage.get_all_recordings()

@@ -27,10 +27,17 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
     print(f"[AutoScan] Run #{run_id} için otomatik tarama başlatıldı...")
 
     # Doğrulanmamış segmentleri getir
+    conn_check = get_connection()
+    run_row = conn_check.execute("SELECT recording_id FROM diarization_runs WHERE id = ?", (run_id,)).fetchone()
+    conn_check.close()
+    if not run_row or not storage.get_recording(run_row['recording_id']):
+        print(f"[AutoScan] Run #{run_id}: Kayıt silinmiş, tarama iptal ediliyor.")
+        return
+
     segments = storage.get_segments_by_run(run_id)
     unverified = [
         s for s in segments
-        if s.get('verification_status') not in ('verified',)
+        if s.get('verification_status') not in ('verified', 'auto_matched', 'completed')
         and s.get('verified_person_id') is None
     ]
 
@@ -115,7 +122,7 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
 
         # Qdrant'ta ara
         try:
-            results = service.search_speaker(vector, top_k=1, score_threshold=threshold)
+            results = service.search_speaker(vector, threshold=threshold, limit=1)
         except Exception as search_err:
             print(f"[AutoScan] Segment #{seg_id} Qdrant arama hatası: {search_err}")
             conn = get_connection()
@@ -164,6 +171,37 @@ def start_background_scan(run_id):
     """Arka planda otomatik tarama başlatır (daemon thread)."""
     if run_id is None:
         return
+
+    # Yarış durumlarını (race condition) önlemek için senkron olarak veri tabanında durumları 'processing' yapıyoruz.
+    try:
+        from db import get_connection
+        conn = get_connection()
+        cur = conn.cursor()
+        
+        # Bu run'a ait kaydı bul
+        row = conn.execute("SELECT recording_id FROM diarization_runs WHERE id = ?", (run_id,)).fetchone()
+        if row:
+            recording_id = row['recording_id']
+            # Doğrulanmamış veya daha önce taranıp eşleşmemiş (completed) segmentleri 'processing' yap
+            cur.execute("""
+                UPDATE speaker_segments 
+                SET verification_status = 'processing' 
+                WHERE diarization_run_id = ? 
+                  AND verified_person_id IS NULL 
+                  AND (verification_status IS NULL OR verification_status IN ('processing', 'completed'))
+            """, (run_id,))
+            
+            # Kayıt durumunu 'processing' yap
+            cur.execute("""
+                UPDATE recordings 
+                SET auto_scan_status = 'processing', identification_status = 'processing' 
+                WHERE id = ?
+            """, (recording_id,))
+            conn.commit()
+        conn.close()
+    except Exception as e:
+        print(f"[start_background_scan] Senkron durum guncelleme hatasi: {e}")
+
     t = threading.Thread(
         target=scan_unverified_segments_in_run,
         args=(run_id,),

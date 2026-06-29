@@ -1256,16 +1256,31 @@
             
             const isVerified = !!verifiedName;
             const isAutoMatched = !isVerified && status === 'auto_matched' && autoName;
-            const isUnknown = !isVerified && !isAutoMatched;
-            
+            const isProcessing = !isVerified && !isAutoMatched && (status === 'processing' || (globalAutoScanActive && status !== 'completed'));
+            const isUnknown = !isVerified && !isAutoMatched && !isProcessing;
+
             let displayName = "";
             let avatarIcon = "";
             let avatarBg = "";
             let avatarColor = "";
             let avatarBorder = "";
             let nameBoxHtml = "";
-            
-            if (isVerified) {
+
+            if (isProcessing) {
+                displayName = "Taranıyor";
+                avatarIcon = '<i class="fas fa-circle-notch fa-spin" style="font-size: 0.85rem;"></i>';
+                avatarBg = "linear-gradient(135deg, #6366f1, #4f46e5)";
+                avatarColor = "white";
+                avatarBorder = "2px solid white";
+                nameBoxHtml = `
+                    <div style="font-size:0.65rem; font-weight:800; color:#4338ca;
+                         text-align:center; background:#e0e7ff;
+                         padding: 4px 10px; border-radius: 8px; min-width: 85px;
+                         display:flex; align-items:center; gap:4px; justify-content:center;">
+                        <i class="fas fa-circle-notch fa-spin" style="font-size:0.65rem;"></i> Taranıyor...
+                    </div>
+                `;
+            } else if (isVerified) {
                 displayName = verifiedName;
                 avatarIcon = (verifiedName[0] || 'V').toUpperCase();
                 avatarBg = "var(--primary-light)";
@@ -1435,6 +1450,7 @@
                 if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
             }
         }
+
 
         async function reAnalyzeSpeakers() {
             if (!currentRecordingId) return;
@@ -1791,16 +1807,31 @@
                     
                     const isVerified = !!verifiedName;
                     const isAutoMatched = !isVerified && status === 'auto_matched' && autoName;
-                    const isUnknown = !isVerified && !isAutoMatched;
-                    
+                    const isProcessing = !isVerified && !isAutoMatched && (status === 'processing' || (globalAutoScanActive && status !== 'completed'));
+                    const isUnknown = !isVerified && !isAutoMatched && !isProcessing;
+
                     let displayName = "";
                     let avatarIcon = "";
                     let avatarBg = "";
                     let avatarColor = "";
                     let avatarBorder = "";
                     let nameBoxHtml = "";
-                    
-                    if (isVerified) {
+
+                    if (isProcessing) {
+                        displayName = "Taranıyor";
+                        avatarIcon = '<i class="fas fa-circle-notch fa-spin" style="font-size: 0.85rem;"></i>';
+                        avatarBg = "linear-gradient(135deg, #6366f1, #4f46e5)";
+                        avatarColor = "white";
+                        avatarBorder = "2px solid white";
+                        nameBoxHtml = `
+                            <div style="font-size:0.65rem; font-weight:800; color:#4338ca;
+                                 text-align:center; background:#e0e7ff;
+                                 padding: 4px 10px; border-radius: 8px; min-width: 85px;
+                                 display:flex; align-items:center; gap:4px; justify-content:center;">
+                                <i class="fas fa-circle-notch fa-spin" style="font-size:0.65rem;"></i> Taranıyor...
+                            </div>
+                        `;
+                    } else if (isVerified) {
                         displayName = verifiedName;
                         avatarIcon = (verifiedName[0] || 'V').toUpperCase();
                         avatarBg = "var(--primary-light)";
@@ -1880,9 +1911,9 @@
                                      background:${avatarBg}; 
                                      color:${avatarColor}; 
                                      border: ${avatarBorder};
-                                     cursor:pointer; box-shadow: ${isUnknown ? 'none' : '0 4px 10px rgba(0,0,0,0.08)'};
-                                     display:flex; align-items:center; justify-content:center;" 
-                                     onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')">
+                                     cursor:${isProcessing ? 'default' : 'pointer'}; box-shadow: ${isUnknown ? 'none' : '0 4px 10px rgba(0,0,0,0.08)'};
+                                     display:flex; align-items:center; justify-content:center;"
+                                     onclick="${isProcessing ? '' : `showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')`}">
                                      ${avatarIcon}
                                  </div>
                                 <div id="name-container-${seg.id}" style="width: 100%; display: flex; flex-direction:column; align-items:center; gap:4px;">
@@ -1923,7 +1954,10 @@
                             const newAuto = seg.auto_person_name || '';
                             const newStatus = seg.verification_status || '';
                             
-                            if (currentVerified !== newVerified || currentAuto !== newAuto || currentStatus !== newStatus) {
+                            // Auto scan aktifken, henüz işlenmemiş segmentleri de spinner olarak göster
+                            const shouldForceProcessing = globalAutoScanActive && !newVerified && !newAuto && newStatus !== 'completed' && newStatus !== 'auto_matched' && newStatus !== 'processing';
+                            
+                            if (currentVerified !== newVerified || currentAuto !== newAuto || currentStatus !== newStatus || shouldForceProcessing) {
                                 updateSegmentDOM(seg);
                             }
                         }
@@ -2030,10 +2064,12 @@
 
                     </div>
                 `;
-                // Check if we need to poll for auto-scan results (either ingestion is running, segments are pending, or background thread is active)
-                const hasPendingAutoScan = data.segments.some(seg => !seg.verification_status);
+                // Segment seviyesi: null veya processing varsa polling gerekli
+                const hasPendingAutoScan = data.segments.some(seg => !seg.verification_status || seg.verification_status === 'processing');
+                // Kayıt seviyesi: scan veya identification hâlâ processing ise polling gerekli
+                const isScanRunning = data.auto_scan_status === 'processing' || data.identification_status === 'processing';
 
-                if (isIngestionRunning || hasPendingAutoScan || isAutoScanActive) {
+                if (isIngestionRunning || hasPendingAutoScan || isAutoScanActive || isScanRunning) {
                     if (!autoScanPollInterval) {
                         startBackgroundAutoScanPolling(id);
                     }

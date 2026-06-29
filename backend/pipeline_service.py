@@ -3,7 +3,6 @@ import time
 import data_ingestion_service
 import identify_speakers
 import storage
-from llm_service import analyze_transcript
 
 def run_full_pipeline():
     """
@@ -23,26 +22,15 @@ def run_full_pipeline():
         except Exception as model_err:
             print(f"[Pipeline Warning] Model isitilamadi: {model_err}")
         
-        # 1. ADIM: Klasörü tara ve yeni dosyaları içeri al
-        print("[Pipeline] Dosya taramasi ve veri kabulu baslatiliyor...")
-        data_ingestion_service.run_ingestion_pipeline()
-        
+
         # 2. ADIM: İşlenmeyi bekleyen veya "Bilinmeyen" konuşmacı içeren kayıtları bul
         recs = storage.get_all_recordings()
         
-        # Kimliklendirme motorunu çalıştırmak için bir sebep var mı kontrol et
-        # (Statusu 'completed' olsa bile içinde 'Bilinmeyen' etiketli segment olanları bul)
-        needs_identification = False
-        for r in recs:
-            run_id = storage.get_latest_run_id(r['id'])
-            if not run_id: continue
-            segments = storage.get_segments_by_run(run_id)
-            if any("Bilinmeyen" in str(s['speaker_label']) or "SPEAKER" in str(s['speaker_label']) for s in segments):
-                needs_identification = True
-                break
-        
-        if not needs_identification:
-            print("[Pipeline] Tum sesler kimliklendirilmis ve her sey guncel.")
+        # Daha önce taranmamış kayıt var mı kontrol et (auto_scan_status bazlı)
+        unscanned = [r for r in recs if r.get('auto_scan_status') != 'completed']
+
+        if not unscanned:
+            print("[Pipeline] Tüm kayıtlar zaten taranmış. Kimlik tanıma atlanıyor.")
             return
  
         print("\n" + "="*40)
