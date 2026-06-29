@@ -1,7 +1,6 @@
 import threading
 import time
 import data_ingestion_service
-import identify_speakers
 import storage
 
 def run_full_pipeline():
@@ -37,9 +36,7 @@ def run_full_pipeline():
         print(f"[Pipeline] Konusmaci tanima sureci baslatildi...")
         print("="*40)
         
-        # 3. ADIM: Kişi Tanıma (Otomatik tanımlama motoru)
-        print("[Pipeline] Konusmaci tanima motoru calistiriliyor...")
-        identify_speakers.run_speaker_identification()
+
         
         # 5. ADIM: Otomatik Yapay Zeka Özetleme (Gemini AI Analizleri)
         # KOTA KORUMASI: Ücretsiz kategoride kota aşımını (Rate Limit / 429) önlemek için
