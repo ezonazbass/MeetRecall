@@ -24,6 +24,46 @@
             --border: #e2e8f0;
         }
 
+        /* --- PROCESSING BUTTON OVERRIDE --- */
+        .speaker-processing-btn {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: #4338ca;
+            text-align: center;
+            background: #e0e7ff;
+            padding: 4px 10px;
+            border-radius: 8px;
+            min-width: 95px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border: 1px solid #c7d2fe;
+        }
+        .speaker-processing-btn:hover {
+            background: #312e81 !important;
+            color: #ffffff !important;
+            border-color: #312e81 !important;
+        }
+        .speaker-processing-btn .normal-state {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .speaker-processing-btn .hover-state {
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+        .speaker-processing-btn:hover .normal-state {
+            display: none !important;
+        }
+        .speaker-processing-btn:hover .hover-state {
+            display: flex !important;
+        }
+
         /* --- PREMIUM TOAST NOTIFICATIONS --- */
         .toast-container {
             position: fixed;
@@ -1273,11 +1313,15 @@
                 avatarColor = "white";
                 avatarBorder = "2px solid white";
                 nameBoxHtml = `
-                    <div style="font-size:0.65rem; font-weight:800; color:#4338ca;
-                         text-align:center; background:#e0e7ff;
-                         padding: 4px 10px; border-radius: 8px; min-width: 85px;
-                         display:flex; align-items:center; gap:4px; justify-content:center;">
-                        <i class="fas fa-circle-notch fa-spin" style="font-size:0.65rem;"></i> Taranıyor...
+                    <div class="speaker-processing-btn"
+                         onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
+                         title="Tarama devam ediyor. Kendiniz atamak için tıklayın">
+                        <span class="normal-state">
+                            <i class="fas fa-circle-notch fa-spin" style="font-size:0.65rem;"></i> Taranıyor...
+                        </span>
+                        <span class="hover-state">
+                            <i class="fas fa-user-plus" style="font-size:0.65rem;"></i> Manuel Ata
+                        </span>
                     </div>
                 `;
             } else if (isVerified) {
@@ -1840,11 +1884,15 @@
                         avatarColor = "white";
                         avatarBorder = "2px solid white";
                         nameBoxHtml = `
-                            <div style="font-size:0.65rem; font-weight:800; color:#4338ca;
-                                 text-align:center; background:#e0e7ff;
-                                 padding: 4px 10px; border-radius: 8px; min-width: 85px;
-                                 display:flex; align-items:center; gap:4px; justify-content:center;">
-                                <i class="fas fa-circle-notch fa-spin" style="font-size:0.65rem;"></i> Taranıyor...
+                            <div class="speaker-processing-btn"
+                                 onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
+                                 title="Tarama devam ediyor. Kendiniz atamak için tıklayın">
+                                <span class="normal-state">
+                                    <i class="fas fa-circle-notch fa-spin" style="font-size:0.65rem;"></i> Taranıyor...
+                                </span>
+                                <span class="hover-state">
+                                    <i class="fas fa-user-plus" style="font-size:0.65rem;"></i> Manuel Ata
+                                </span>
                             </div>
                         `;
                     } else if (isVerified) {

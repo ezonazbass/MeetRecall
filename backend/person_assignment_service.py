@@ -94,6 +94,21 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
     for seg in unverified:
         seg_id = seg['id']
 
+        # Eşzamanlı manuel atama kontrolü: Eğer tarama sürerken kullanıcı manuel atama yaptıysa bu segmenti atla
+        try:
+            conn_check = get_connection()
+            current_state = conn_check.execute(
+                "SELECT verified_person_id, verification_status FROM speaker_segments WHERE id = ?",
+                (seg_id,)
+            ).fetchone()
+            conn_check.close()
+            
+            if current_state and (current_state['verified_person_id'] is not None or current_state['verification_status'] == 'verified'):
+                print(f"[AutoScan] Segment #{seg_id} eşzamanlı olarak manuel doğrulandığı için atlanıyor.")
+                continue
+        except Exception as check_err:
+            print(f"[AutoScan] Eşzamanlı doğrulama kontrol hatası (Segment #{seg_id}): {check_err}")
+
         # Kalite kontrolü: çok kısa veya metinsiz segmentleri atla
         duration = seg.get('duration_seconds') or ((seg.get('end_time') or 0) - (seg.get('start_time') or 0))
         transcript = seg.get('transcript_text') or ''
