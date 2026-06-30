@@ -505,7 +505,7 @@ def recording_detail(recording_id: int):
 
     # Arka planda aktif tarama var mı kontrol et
     auto_scan_active = any(
-        t.name and any(x in t.name for x in ["AutoScan", "BgScan", "GlobalIdentify", "PipelineWorker"])
+        t.name and any(x in t.name for x in ["AutoScan", "BgScan", "GlobalIdentify"])
         for t in threading.enumerate()
         if t.is_alive()
     )
