@@ -369,3 +369,104 @@ def enroll_person_from_segment(segment_id, person_name):
     except Exception as e:
         print(f"[Enroll ERROR] {e}")
         return False, f"Beklenmedik bir hata oluştu: {str(e)}"
+
+
+def check_voice_name_conflict(segment_id, person_name):
+    """
+    Kullanıcının atamaya çalıştığı isim veritabanında zaten varsa, ses parmak izini Qdrant'ta aratarak
+    mevcut kişinin ses örnekleriyle eşleşip eşleşmediğini kontrol eder.
+    Sesler eşleşmiyorsa ve o kişinin referans sesleri varsa uyuşmazlık hatası döner.
+    """
+    import os
+    import json
+    from db import get_connection
+    import storage
+    from vector_service import get_vector_service
+
+    person_name = person_name.strip()
+    if not person_name:
+        return True, None
+
+    conn = get_connection()
+    existing_person = conn.execute("SELECT id FROM persons WHERE full_name = ?", (person_name,)).fetchone()
+    conn.close()
+
+    if not existing_person:
+        return True, None # İsim yeni, çakışma yok.
+
+    existing_id = existing_person['id']
+
+    # Segment bilgisini ve ses yolunu al
+    seg = storage.get_segment(segment_id)
+    if not seg:
+        return True, None
+
+    # Önce önbellekten vektörü okumaya çalış
+    vector = None
+    seg_vector_str = seg.get('segment_vector')
+    if seg_vector_str:
+        try:
+            vector = json.loads(seg_vector_str)
+        except Exception:
+            vector = None
+
+    service = get_vector_service()
+    
+    if not vector:
+        # Önbellekte yoksa ses dosyasından çıkar
+        import soundfile as sf
+        import torch
+        audio_path = seg.get('file_path')
+        if not audio_path or not os.path.exists(audio_path):
+            return True, None # Ses dosyası yoksa denetimi geç
+
+        try:
+            info = sf.info(audio_path)
+            fs = info.samplerate
+            start_sample = int(seg['start_time'] * fs)
+            end_sample = int(seg['end_time'] * fs)
+            data, _ = sf.read(audio_path, frames=end_sample - start_sample, start=start_sample)
+            if len(data.shape) == 1:
+                signal = torch.from_numpy(data).unsqueeze(0).float()
+            else:
+                signal = torch.from_numpy(data).T.float()
+            vector = service.get_embedding((signal, fs))
+            
+            # Vektörü SQLite önbelleğine kaydet
+            if vector:
+                conn = get_connection()
+                conn.execute("UPDATE speaker_segments SET segment_vector = ? WHERE id = ?", (json.dumps(vector), segment_id))
+                conn.commit()
+                conn.close()
+                print(f"[SmartVerify] Segment #{segment_id} ses parmak izi üretildi ve önbelleklendi.")
+        except Exception as e:
+            print(f"[SmartVerify Warning] Ses vektörü çıkarılırken hata: {e}")
+            return True, None
+
+    if not vector:
+        return True, None
+
+    # Qdrant'ta ses parmak izini ara
+    try:
+        hits = service.search_speaker(vector, threshold=0.6, limit=10)
+        matched_existing = False
+        for hit in hits:
+            if hit['person_id'] == existing_id:
+                matched_existing = True
+                print(f"[SmartVerify] Ses mevcut kayıtla eşleşti (Score: {hit['score']}). Atamaya izin veriliyor.")
+                break
+
+        if not matched_existing:
+            # Mevcut kişinin veritabanında en az 1 ses örneği var mı kontrol et
+            conn = get_connection()
+            sample_count = conn.execute("SELECT COUNT(*) FROM person_voice_samples WHERE person_id = ?", (existing_id,)).fetchone()[0]
+            conn.close()
+
+            # Eğer kişinin sistemde kayıtlı en az 1 ses referansı varsa ama bu segmentle eşleşmediyse çakışma var demektir!
+            if sample_count > 0:
+                print(f"[SmartVerify Warning] Çakışma tespit edildi! '{person_name}' isminde farklı sesli başka bir kişi kayıtlı.")
+                return False, f"'{person_name}' isminde farklı bir sese sahip kişi zaten kayıtlı. Farklı bir kişi kaydetmek istiyorsanız lütfen ayırt edici bir isim girin (Örn: {person_name} 2 veya {person_name} - Pazarlama)."
+    except Exception as search_err:
+        print(f"[SmartVerify Warning] Qdrant arama hatası (çakışma kontrolü atlanıyor): {search_err}")
+
+    return True, None

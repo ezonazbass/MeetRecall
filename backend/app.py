@@ -961,6 +961,11 @@ def batch_identify(payload: dict):
     import person_assignment_service
 
     if segment_id:
+        # İsim ve Ses çakışması kontrolü (Akıllı Vektör Kontrolü)
+        success, conflict_msg = person_assignment_service.check_voice_name_conflict(segment_id, person_name)
+        if not success:
+            raise HTTPException(status_code=400, detail=conflict_msg)
+
         success, message = person_assignment_service.enroll_person_from_segment(
             segment_id, person_name
         )
@@ -1035,6 +1040,13 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
         person_name = person_name.strip()
         if not person_name:
             raise HTTPException(status_code=400, detail="Geçersiz isim.")
+        
+        # İsim ve Ses çakışması kontrolü (Akıllı Vektör Kontrolü)
+        import person_assignment_service
+        success, conflict_msg = person_assignment_service.check_voice_name_conflict(segment_id, person_name)
+        if not success:
+            raise HTTPException(status_code=400, detail=conflict_msg)
+
         person_id = storage.add_person(full_name=person_name)
 
     success, result = storage.edit_segment_person(segment_id, person_id)
