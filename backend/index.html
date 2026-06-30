@@ -533,6 +533,8 @@
                     class="fas fa-folder-open"></i><span>Kayıtlar</span></button>
             <button class="nav-link" id="navSpeakers" onclick="loadSpeakers()"><i
                     class="fas fa-user-friends"></i><span>Konuşmacılar</span></button>
+            <button class="nav-link" id="navIdentify" onclick="loadIdentification()"><i
+                    class="fas fa-user-secret"></i><span>Ses Kimliklendirme</span></button>
         </div>
     </div>
 
@@ -2186,7 +2188,7 @@
 
         // --- SESİ KİMLİKLENDİR SAYFASI ---
         async function loadIdentification() {
-            setActiveNav('navRecs');
+            setActiveNav('navIdentify');
             const view = document.getElementById('dynamicView');
             view.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Tanımlanmamış Sesler Yükleniyor...</div>';
 
