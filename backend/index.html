@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Speech Intel | Premium Suite</title>
+    <title>MeetRecall | Premium Suite</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -155,7 +155,7 @@
         }
 
         .logo {
-            font-size: 1.5rem;
+            font-size: 1.3rem;
             color: var(--primary);
             margin-bottom: 3rem;
             display: flex;
@@ -164,16 +164,37 @@
             overflow: hidden;
             white-space: nowrap;
             width: 100%;
+            font-weight: 900;
         }
 
-        .logo span {
+        .logo .short-logo {
+            display: flex;
+            background: var(--primary);
+            color: var(--bg-dark);
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: 900;
+            transition: all 0.2s ease;
+        }
+
+        .logo .full-logo {
             margin-left: 15px;
-            font-weight: 800;
+            font-weight: 900;
             display: none;
+            font-size: 1.4rem;
+            letter-spacing: -0.5px;
         }
 
-        .sidebar:hover .logo span {
-            display: inline;
+        .sidebar:hover .logo .short-logo {
+            display: none !important;
+        }
+
+        .sidebar:hover .logo .full-logo {
+            display: inline !important;
         }
 
         .nav-links {
@@ -504,7 +525,7 @@
 <body>
 
     <div class="sidebar">
-        <div class="logo"><i class="fas fa-brain"></i><span>SPEECH INTEL</span></div>
+        <div class="logo"><span class="short-logo">MR</span><span class="full-logo">MeetRecall</span></div>
         <div class="nav-links">
             <button class="nav-link active" id="navDash" onclick="loadDashboard()"><i
                     class="fas fa-th-large"></i><span>Dashboard</span></button>
@@ -1741,7 +1762,7 @@
                         </div>
 
                         <div style="text-align: center; color: var(--text-light); font-size: 0.7rem; font-weight: 600; margin-top: 2rem;">
-                            SPEECH INTEL v2.1.0 • Lisanslı Kurumsal Sürüm
+                            MeetRecall v2.1.0 • Lisanslı Kurumsal Sürüm
                         </div>
                     </div>
                 `;
