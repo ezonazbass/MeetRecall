@@ -2089,13 +2089,14 @@
                     <div style="${animationStyle}">
                         <!-- HEADER & PLAYER (Daha Dar) -->
                         <div style="background:white; border:1px solid var(--border); border-radius:24px; padding:1rem 1.5rem; margin-bottom:1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
-                            <div style="display:grid; grid-template-columns: 1fr auto 1fr; align-items:center;">
-                                <div style="display:flex; align-items:center; gap:10px; justify-self:start; min-width: 0; padding-right: 15px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:20px;">
+                                <div style="display:flex; align-items:center; gap:10px; min-width: 0; flex: 1;">
                                     <h2 style="font-size:1.1rem; font-weight:800; margin:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${data.file_name}</h2>
                                     ${statusBadge}
                                 </div>
-                                <audio id="mainAudioPlayer" controls style="height: 30px; width: 350px; justify-self:center;"><source src="${API}/audio/${data.file_name}"></audio>
-                                <div style="justify-self:end;"></div>
+                                <div style="display:flex; align-items:center; flex-shrink: 0;">
+                                    <audio id="mainAudioPlayer" controls style="height: 32px; width: 320px; display:block;"><source src="${API}/audio/${data.file_name}"></audio>
+                                </div>
                             </div>
                         </div>
 
