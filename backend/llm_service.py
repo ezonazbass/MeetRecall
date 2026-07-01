@@ -20,15 +20,15 @@ model = genai.GenerativeModel("gemini-flash-latest")
 # Analiz türlerine göre çıktı token limitleri
 # Kısa analizlere daha az, detaylı analizlere daha fazla token ayrılır
 OUTPUT_TOKEN_LIMITS = {
-    "summary_general": 3000,    # Genel özet: tam ve akıcı çıktı için artırıldı
-    "summary_topic":   4000,    # Konu bazlı özet: detaylar için artırıldı
-    "risk_assessment": 3000,    # Risk değerlendirme: kesilmemesi için artırıldı
-    "terms":           2000,    # Terimler: tam liste için artırıldı
-    "decisions":       2000,    # Kararlar: liste formatı, kesilmemesi için artırıldı
-    "actions":         2000,    # Aksiyonlar: liste formatı, kesilmemesi için artırıldı
-    "open_questions":  2000,    # Açık sorular: liste formatı, kesilmemesi için artırıldı
-    "chat":            1500,    # Soru-cevap: detaylı yanıtlar için artırıldı
-    "default":         2500,    # Varsayılan limit
+    "summary_general": 1000,    # Genel özet: kısa ve öz
+    "summary_topic":   1500,    # Konu bazlı özet: daha detaylı
+    "risk_assessment": 1200,    # Risk değerlendirme: orta detay
+    "terms":           800,     # Terimler: liste formatı, kısa
+    "decisions":       800,     # Kararlar: liste formatı, kısa
+    "actions":         800,     # Aksiyonlar: liste formatı, kısa
+    "open_questions":  800,     # Açık sorular: liste formatı, kısa
+    "chat":            600,     # Soru-cevap: doğrudan yanıt
+    "default":         1000,    # Bilinmeyen türler için varsayılan
 }
 
 # Girdi token güvenlik sınırı — bu limitin üzerindeki transkriptler reddedilir
