@@ -23,7 +23,7 @@ def run_ai_analysis():
     
     # 1. Tüm kayıtları al
     recs = storage.get_all_recordings()
-    analysis_types = ["summary_general", "summary_topic", "risk_assessment", "terms"]
+    analysis_types = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
     
     processed_count = 0
     skipped_count = 0

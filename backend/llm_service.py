@@ -24,6 +24,9 @@ OUTPUT_TOKEN_LIMITS = {
     "summary_topic":   1500,    # Konu bazlı özet: daha detaylı
     "risk_assessment": 1200,    # Risk değerlendirme: orta detay
     "terms":           800,     # Terimler: liste formatı, kısa
+    "decisions":       800,     # Kararlar: liste formatı, kısa
+    "actions":         800,     # Aksiyonlar: liste formatı, kısa
+    "open_questions":  800,     # Açık sorular: liste formatı, kısa
     "chat":            600,     # Soru-cevap: doğrudan yanıt
     "default":         1000,    # Bilinmeyen türler için varsayılan
 }
@@ -161,7 +164,10 @@ def analyze_transcript(text, analysis_type):
         "summary_general": "Aşağıdaki toplantı/konuşma transkriptini genel bir bakış açısıyla, profesyonel bir dille özetle. Ana konuları ve temel mesajları vurgula. Gereksiz detaylara girme, özet ve öz ol.",
         "summary_topic": "Aşağıdaki transkripti konu başlıklarına göre ayır. Her konu başlığı altında nelerin konuşulduğunu kısa maddeler halinde özetle. En fazla 5-7 konu başlığı kullan.",
         "risk_assessment": "Aşağıdaki konuşmayı 'Risk, Etki ve Önlem' perspektifinden değerlendir. Konuşmada geçen olası riskleri, bunların etkilerini ve önlemlerini kısa ve net bir şekilde listele.",
-        "terms": "Aşağıdaki konuşmada geçen en önemli 10-15 kavramı, teknik terimi ve anahtar kelimeyi belirle. Her birinin ne anlama geldiğini tek cümleyle açıkla."
+        "terms": "Aşağıdaki konuşmada geçen en önemli 10-15 kavramı, teknik terimi ve anahtar kelimeyi belirle. Her birinin ne anlama geldiğini tek cümleyle açıkla.",
+        "decisions": "Aşağıdaki toplantı/konuşma transkriptinde alınan kararları tespit et. Her kararı kısa ve net bir madde halinde listele. Mümkünse kararı kimin aldığını veya hangi bağlamda alındığını belirt. Herhangi bir karar alınmamışsa bunu açıkça belirt.",
+        "actions": "Aşağıdaki transkriptte belirlenen aksiyon maddelerini (yapılacak işleri) tespit et. Her aksiyon için varsa sorumlu kişiyi ve varsa son tarihi/zaman ifadesini belirterek madde madde listele. Herhangi bir aksiyon maddesi yoksa bunu açıkça belirt.",
+        "open_questions": "Aşağıdaki transkriptte netleşmeyen, tartışmaya açık kalan, karara bağlanmamış veya yanıtsız kalan konuları/soruları tespit et. Her birini kısa ve net bir madde halinde listele. Açık soru yoksa bunu açıkça belirt."
     }
     
     instruction = prompts.get(analysis_type, "Aşağıdaki metni analiz et ve önemli noktaları kısa ve öz biçimde çıkar.")

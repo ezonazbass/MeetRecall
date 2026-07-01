@@ -239,7 +239,7 @@ async def upload_diarization(audio_file: UploadFile = File(...), json_file: Uplo
                     _input_tokens = llm_service.count_tokens(_full_text)
                     print(f"[AI-AutoGen] Kayit #{rec_id} — Temizlenmis transkript: {_input_tokens:,} token")
 
-                    _types = ["summary_general", "summary_topic", "risk_assessment", "terms"]
+                    _types = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
                     for _atype in _types:
                         existing = storage.get_ai_analysis(rec_id, _atype)
                         if existing:
@@ -433,7 +433,7 @@ async def analyze_recording(recording_id: int, type: str = "summary_general"):
 
         try:
             all_exist = True
-            for _atype in ["summary_general", "summary_topic", "risk_assessment", "terms"]:
+            for _atype in ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]:
                 existing = storage.get_ai_analysis(recording_id, _atype)
                 if not existing or any(x in existing.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"]):
                     all_exist = False
@@ -497,7 +497,7 @@ def recording_detail(recording_id: int):
 
     # 3. Mevcut AI Analizlerini de topla
     ai_results = {}
-    analysis_types = ["summary_general", "summary_topic", "risk_assessment", "terms"]
+    analysis_types = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
     for t in analysis_types:
         cached = storage.get_ai_analysis(recording_id, t)
         if cached:

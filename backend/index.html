@@ -2124,6 +2124,15 @@
                             <button class="ai-btn" onclick="runAI('terms', event)">
                                 <i class="fas fa-book"></i> Kavramlar & Terimler ${ai_results.terms ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
                             </button>
+                            <button class="ai-btn" onclick="runAI('decisions', event)">
+                                <i class="fas fa-gavel"></i> Kararlar ${ai_results.decisions ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                            </button>
+                            <button class="ai-btn" onclick="runAI('actions', event)">
+                                <i class="fas fa-list-check"></i> Aksiyonlar ${ai_results.actions ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                            </button>
+                            <button class="ai-btn" onclick="runAI('open_questions', event)">
+                                <i class="fas fa-circle-question"></i> Açık Sorular ${ai_results.open_questions ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                            </button>
                         </div>
 
                         <!-- TRANSCRIPT BOX (FULL WIDTH) -->
