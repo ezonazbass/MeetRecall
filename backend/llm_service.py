@@ -17,19 +17,7 @@ model = genai.GenerativeModel("gemini-flash-latest")
 # TOKEN OPTİMİZASYON AYARLARI
 # =========================================================================
 
-# Analiz türlerine göre çıktı token limitleri
-# Kısa analizlere daha az, detaylı analizlere daha fazla token ayrılır
-OUTPUT_TOKEN_LIMITS = {
-    "summary_general": 1000,    # Genel özet: kısa ve öz
-    "summary_topic":   1500,    # Konu bazlı özet: daha detaylı
-    "risk_assessment": 1200,    # Risk değerlendirme: orta detay
-    "terms":           800,     # Terimler: liste formatı, kısa
-    "decisions":       800,     # Kararlar: liste formatı, kısa
-    "actions":         800,     # Aksiyonlar: liste formatı, kısa
-    "open_questions":  800,     # Açık sorular: liste formatı, kısa
-    "chat":            600,     # Soru-cevap: doğrudan yanıt
-    "default":         1000,    # Bilinmeyen türler için varsayılan
-}
+
 
 # Girdi token güvenlik sınırı — bu limitin üzerindeki transkriptler reddedilir
 MAX_INPUT_TOKENS = 120_000
@@ -180,11 +168,7 @@ DİL: Tamamen Türkçe.
 TRANSKRİPT:
 {text}"""
 
-    # --- ÇIKTI TOKEN LİMİTİ ---
-    max_output = OUTPUT_TOKEN_LIMITS.get(analysis_type, OUTPUT_TOKEN_LIMITS["default"])
-
     generation_config = genai.GenerationConfig(
-        max_output_tokens=max_output,
         temperature=0.3,  # Daha tutarlı ve odaklı çıktı
     )
 
@@ -195,14 +179,14 @@ TRANSKRİPT:
         )
         
         # Token kullanımını logla (API yanıtında varsa gerçek değerleri kullan)
-        actual_output_tokens = max_output  # Varsayılan tahmin
         if hasattr(response, 'usage_metadata') and response.usage_metadata:
             meta = response.usage_metadata
             actual_input = getattr(meta, 'prompt_token_count', input_token_count)
-            actual_output = getattr(meta, 'candidates_token_count', max_output)
+            actual_output = getattr(meta, 'candidates_token_count', 0)
             _log_token_usage(actual_input, actual_output, analysis_type)
         else:
-            _log_token_usage(input_token_count, actual_output_tokens, analysis_type)
+            estimated_output = count_tokens(response.text)
+            _log_token_usage(input_token_count, estimated_output, analysis_type)
         
         return response.text
     except Exception as e:
@@ -238,10 +222,7 @@ TRANSKRİPT:
 SORU:
 {question}"""
 
-    max_output = OUTPUT_TOKEN_LIMITS["chat"]
-
     generation_config = genai.GenerationConfig(
-        max_output_tokens=max_output,
         temperature=0.2,
     )
 
@@ -252,14 +233,14 @@ SORU:
         )
         
         # Token kullanımını logla
-        actual_output_tokens = max_output
         if hasattr(response, 'usage_metadata') and response.usage_metadata:
             meta = response.usage_metadata
             actual_input = getattr(meta, 'prompt_token_count', input_token_count)
-            actual_output = getattr(meta, 'candidates_token_count', max_output)
+            actual_output = getattr(meta, 'candidates_token_count', 0)
             _log_token_usage(actual_input, actual_output, "chat")
         else:
-            _log_token_usage(input_token_count, actual_output_tokens, "chat")
+            estimated_output = count_tokens(response.text)
+            _log_token_usage(input_token_count, estimated_output, "chat")
         
         return response.text
     except Exception as e:
