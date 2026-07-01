@@ -206,7 +206,7 @@ async def upload_diarization(audio_file: UploadFile = File(...), json_file: Uplo
                         SET verification_status = 'processing' 
                         WHERE diarization_run_id = ? 
                           AND verified_person_id IS NULL 
-                          AND (verification_status IS NULL OR verification_status IN ('processing', 'completed'))
+                          AND (verification_status IS NULL OR verification_status != 'verified')
                     """, (_run_id,))
                     conn.commit()
                     conn.close()

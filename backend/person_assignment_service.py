@@ -37,7 +37,7 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
     segments = storage.get_segments_by_run(run_id)
     unverified = [
         s for s in segments
-        if s.get('verification_status') not in ('verified', 'auto_matched', 'completed')
+        if s.get('verification_status') != 'verified'
         and s.get('verified_person_id') is None
     ]
 
@@ -256,13 +256,13 @@ def start_background_scan(run_id):
         row = conn.execute("SELECT recording_id FROM diarization_runs WHERE id = ?", (run_id,)).fetchone()
         if row:
             recording_id = row['recording_id']
-            # Doğrulanmamış veya daha önce taranıp eşleşmemiş (completed) segmentleri 'processing' yap
+            # Doğrulanmamış segmentleri 'processing' yap
             cur.execute("""
                 UPDATE speaker_segments 
                 SET verification_status = 'processing' 
                 WHERE diarization_run_id = ? 
                   AND verified_person_id IS NULL 
-                  AND (verification_status IS NULL OR verification_status IN ('processing', 'completed'))
+                  AND (verification_status IS NULL OR verification_status != 'verified')
             """, (run_id,))
             
             # Kayıt durumunu 'processing' yap
