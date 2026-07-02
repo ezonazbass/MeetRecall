@@ -9,6 +9,11 @@ import threading
 import storage
 from quality_gate import extract_segment_embedding, MIN_DURATION_SECONDS, MIN_TRANSCRIPT_LENGTH
 
+# İki aday arasındaki skor farkı bunun altındaysa (ikisi de eşiği geçmiş olsa
+# bile) segment "ambiguous" (belirsiz) işaretlenir — otomatik seçim yapılmaz,
+# kullanıcı iki adaydan birini seçer ya da kendi elle atar.
+AMBIGUOUS_MARGIN = 0.10
+
 
 def scan_unverified_segments_in_run(run_id, threshold=0.6):
     """
@@ -184,9 +189,9 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
             except Exception as db_save_err:
                 print(f"[AutoScan Warning] Segment #{seg_id} parmak izi kaydetme hatası: {db_save_err}")
 
-        # Qdrant'ta ara
+        # Qdrant'ta ara (belirsizlik kontrolü için ilk 2 adayı isteriz)
         try:
-            results = service.search_speaker(vector, threshold=threshold, limit=1)
+            results = service.search_speaker(vector, threshold=threshold, limit=2)
         except Exception as search_err:
             print(f"[AutoScan] Segment #{seg_id} Qdrant arama hatası: {search_err}")
             conn = get_connection()
@@ -202,6 +207,20 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
             best = results[0]
             person_id = best.get('person_id')
             score = best.get('score', 0.0)
+
+            # Belirsizlik kontrolü: 2. bir aday da eşiği geçtiyse ve farklı bir
+            # kişiyse, aradaki fark yeterince büyük değilse otomatik seçim
+            # yapmayıp kullanıcıya bırakıyoruz.
+            second = results[1] if len(results) > 1 else None
+            if (person_id and second and second.get('person_id')
+                    and second.get('person_id') != person_id
+                    and (score - second.get('score', 0.0)) < AMBIGUOUS_MARGIN):
+                storage.update_segment_ambiguous_match(
+                    seg_id, person_id, score, second['person_id'], second.get('score', 0.0)
+                )
+                print(f"[AutoScan] Segment #{seg_id} → Belirsiz (Person #{person_id}: {score:.3f} vs "
+                      f"Person #{second['person_id']}: {second.get('score', 0.0):.3f})")
+                continue
 
             if person_id:
                 storage.update_segment_auto_match(seg_id, person_id, score, 'auto_matched')

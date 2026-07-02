@@ -1326,9 +1326,10 @@
             const status = seg.verification_status;
             
             const isVerified = !!verifiedName;
-            const isAutoMatched = !isVerified && status === 'auto_matched' && autoName;
-            const isProcessing = !isVerified && !isAutoMatched && (status === 'processing' || (globalAutoScanActive && status !== 'completed'));
-            const isUnknown = !isVerified && !isAutoMatched && !isProcessing;
+            const isAmbiguous = !isVerified && status === 'ambiguous';
+            const isAutoMatched = !isVerified && !isAmbiguous && status === 'auto_matched' && autoName;
+            const isProcessing = !isVerified && !isAmbiguous && !isAutoMatched && (status === 'processing' || (globalAutoScanActive && status !== 'completed'));
+            const isUnknown = !isVerified && !isAmbiguous && !isAutoMatched && !isProcessing;
 
             let displayName = "";
             let avatarIcon = "";
@@ -1371,31 +1372,38 @@
                         ${displayName}
                     </div>
                 `;
+            } else if (isAmbiguous) {
+                displayName = "Emin Değilim";
+                avatarIcon = '<i class="fas fa-triangle-exclamation" style="font-size: 0.8rem;"></i>';
+                avatarBg = "linear-gradient(135deg, #f59e0b, #d97706)";
+                avatarColor = "white";
+                avatarBorder = "2px solid white";
+                nameBoxHtml = renderAmbiguousNameBox(seg);
             } else if (isAutoMatched) {
                 displayName = autoName;
                 avatarIcon = (autoName[0] || 'A').toUpperCase();
                 avatarBg = "linear-gradient(135deg, #3b82f6, #1d4ed8)";
                 avatarColor = "white";
                 avatarBorder = "2px solid white";
-                
+
                 const scoreText = autoScore === 100 ? "" : ` (${autoScore}%)`;
-                
+
                 nameBoxHtml = `
                     <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
-                        <div style="font-size:0.65rem; font-weight:800; color:#1e40af; 
-                             text-align:center; background:#dbeafe; 
+                        <div style="font-size:0.65rem; font-weight:800; color:#1e40af;
+                             text-align:center; background:#dbeafe;
                              padding: 4px 8px; border-radius: 8px; min-width: 95px; border: 1px dashed #3b82f6;"
                              title="Sistem Önerisi: ${autoName}${scoreText}">
                              Öneri: ${autoName}${scoreText}
                         </div>
                         <div style="display:flex; gap:4px; width: 100%; justify-content: center; margin-top:2px;">
-                            <button id="confirm-btn-${seg.id}" onclick="confirmAutoMatch(${seg.id}, '${autoName.replace(/'/g, "\\'")}', this)" 
+                            <button id="confirm-btn-${seg.id}" onclick="confirmAutoMatch(${seg.id}, '${autoName.replace(/'/g, "\\'")}', this)"
                                     style="background:#10b981; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700; transition:all 0.2s; display:flex; align-items:center; gap:2px;"
                                     onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'"
                                     title="Öneriyi Onayla">
                                 <i class="fas fa-check"></i> Onayla
                             </button>
-                            <button onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')" 
+                            <button onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
                                     style="background:#64748b; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700; transition:all 0.2s;"
                                     onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'"
                                     title="Öneriyi Düzenle">
@@ -1410,10 +1418,10 @@
                 avatarBg = "#f1f5f9";
                 avatarColor = "#64748b";
                 avatarBorder = "2px solid #cbd5e1";
-                
+
                 nameBoxHtml = `
-                    <div style="font-size:0.65rem; font-weight:800; color:#475569; 
-                         text-align:center; background:#e2e8f0; 
+                    <div style="font-size:0.65rem; font-weight:800; color:#475569;
+                         text-align:center; background:#e2e8f0;
                          padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer; border: 1px solid #cbd5e1;"
                          onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
                          title="Tarandı, eşleşme bulunamadı. Tanımlamak için tıklayın">
@@ -1426,10 +1434,10 @@
                 avatarBg = "white";
                 avatarColor = "#94a3b8";
                 avatarBorder = "2px dashed var(--primary)";
-                
+
                 nameBoxHtml = `
-                    <div style="font-size:0.65rem; font-weight:800; color:var(--primary-dark); 
-                         text-align:center; background:var(--primary-light); 
+                    <div style="font-size:0.65rem; font-weight:800; color:var(--primary-dark);
+                         text-align:center; background:var(--primary-light);
                          padding: 4px 10px; border-radius: 8px; min-width: 85px; cursor:pointer;"
                          onclick="showInPlaceEnroll(${seg.id}, '${(seg.speaker || '').replace(/'/g, "\\'")}')"
                          title="Konuşmacı tanımlamak için tıklayın">
@@ -1861,6 +1869,59 @@
             }, 2500);
         }
 
+        function renderAmbiguousNameBox(seg) {
+            const name1 = seg.auto_person_name || '?';
+            const score1 = seg.auto_match_score ? Math.round(seg.auto_match_score * 100) : 0;
+            const id1 = seg.auto_person_id;
+            const name2 = seg.second_candidate_person_name || '?';
+            const score2 = seg.second_candidate_score ? Math.round(seg.second_candidate_score * 100) : 0;
+            const id2 = seg.second_candidate_person_id;
+            const rawSpeaker = (seg.speaker || '').replace(/'/g, "\\'");
+
+            return `
+                <div style="display:flex; flex-direction:column; align-items:center; gap:5px; width:100%;">
+                    <div style="font-size:0.6rem; font-weight:800; color:#b45309; text-align:center; background:#fef3c7; padding: 3px 8px; border-radius: 8px; min-width: 95px; border: 1px dashed #f59e0b;" title="Sistem emin olamadı, iki olası aday var">
+                        <i class="fas fa-triangle-exclamation"></i> Emin Değilim
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:4px; width: 100%;">
+                        <button onclick="resolveAmbiguousSegment(${seg.id}, ${id1}, '${name1.replace(/'/g, "\\'")}')"
+                                style="background:#f59e0b; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700;"
+                                title="Bu segmenti ${name1} olarak ata">
+                            ${name1} (${score1}%)
+                        </button>
+                        <button onclick="resolveAmbiguousSegment(${seg.id}, ${id2}, '${name2.replace(/'/g, "\\'")}')"
+                                style="background:#fbbf24; color:#78350f; border:none; border-radius:6px; font-size:0.6rem; padding:4px 6px; cursor:pointer; font-weight:700;"
+                                title="Bu segmenti ${name2} olarak ata">
+                            ${name2} (${score2}%)
+                        </button>
+                        <button onclick="showInPlaceEnroll(${seg.id}, '${rawSpeaker}')"
+                                style="background:#64748b; color:white; border:none; border-radius:6px; font-size:0.6rem; padding:3px 6px; cursor:pointer; font-weight:700;"
+                                title="Farklı bir kişi, elle ata">
+                            <i class="fas fa-edit"></i> Farklı
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function resolveAmbiguousSegment(segmentId, personId, personName) {
+            try {
+                const res = await fetch(`${API}/segment/${segmentId}/edit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ person_id: personId })
+                });
+                const data = await res.json();
+                if (data.status === "success") {
+                    if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
+                } else {
+                    alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
+                }
+            } catch (err) {
+                alert("Bağlantı hatası!");
+            }
+        }
+
         function renderSummaryBadge(summaryStatus) {
             if (summaryStatus === 'processing') {
                 return `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-wand-magic-sparkles fa-spin"></i> Özetler Hazırlanıyor...</span>`;
@@ -1914,9 +1975,10 @@
                     const status = seg.verification_status;
                     
                     const isVerified = !!verifiedName;
-                    const isAutoMatched = !isVerified && status === 'auto_matched' && autoName;
-                    const isProcessing = !isVerified && !isAutoMatched && (status === 'processing' || (globalAutoScanActive && status !== 'completed'));
-                    const isUnknown = !isVerified && !isAutoMatched && !isProcessing;
+                    const isAmbiguous = !isVerified && status === 'ambiguous';
+                    const isAutoMatched = !isVerified && !isAmbiguous && status === 'auto_matched' && autoName;
+                    const isProcessing = !isVerified && !isAmbiguous && !isAutoMatched && (status === 'processing' || (globalAutoScanActive && status !== 'completed'));
+                    const isUnknown = !isVerified && !isAmbiguous && !isAutoMatched && !isProcessing;
 
                     let displayName = "";
                     let avatarIcon = "";
@@ -1959,6 +2021,13 @@
                                 ${displayName}
                             </div>
                         `;
+                    } else if (isAmbiguous) {
+                        displayName = "Emin Değilim";
+                        avatarIcon = '<i class="fas fa-triangle-exclamation" style="font-size: 0.8rem;"></i>';
+                        avatarBg = "linear-gradient(135deg, #f59e0b, #d97706)";
+                        avatarColor = "white";
+                        avatarBorder = "2px solid white";
+                        nameBoxHtml = renderAmbiguousNameBox(seg);
                     } else if (isAutoMatched) {
                         displayName = autoName;
                         avatarIcon = (autoName[0] || 'A').toUpperCase();

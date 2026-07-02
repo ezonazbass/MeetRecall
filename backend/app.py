@@ -933,30 +933,34 @@ def confirm_segment_endpoint(segment_id: int):
     if not seg:
         raise HTTPException(status_code=404, detail="Segment bulunamadı.")
 
-    run_id = seg.get('diarization_run_id')
-
     success, result = storage.confirm_segment(segment_id)
     if not success:
         raise HTTPException(status_code=400, detail=result)
 
     person_id = result
 
-    if run_id:
-        old_label = seg.get('speaker_label')
-        if old_label:
-            storage.update_segments_by_label_manual(run_id, old_label, person_id)
+    # Aynı run + aynı etikette, BAĞIMSIZ OLARAK ZATEN aynı kişiye (auto_person_id)
+    # otomatik eşleşmiş diğer segmentleri de onayla. Farklı kişiye eşleşmiş,
+    # belirsiz (ambiguous) veya hiç taranmamış segmentlere dokunulmaz — onlar
+    # kendi başlarına, tek tek çözülmek zorunda kalır.
+    cascaded_ids = []
+    run_id = seg.get('diarization_run_id')
+    old_label = seg.get('speaker_label')
+    if run_id and old_label:
+        cascaded_ids = storage.confirm_segments_by_label_and_person(run_id, old_label, person_id)
 
     # Ses referansını (embedding üretme + Qdrant'a yazma) arka planda yap —
     # isim/onay ekrana hemen düşsün diye kullanıcıyı bu adım için bekletmiyoruz.
-    def _run_quality_gate(seg_id=segment_id, p_id=person_id):
+    def _run_quality_gate(seg_ids=[segment_id] + cascaded_ids, p_id=person_id):
         import quality_gate
-        quality_gate.quality_gate_and_feedback(seg_id, p_id)
+        for seg_id in seg_ids:
+            quality_gate.quality_gate_and_feedback(seg_id, p_id)
 
     threading.Thread(target=_run_quality_gate, name=f"QualityGate-Seg{segment_id}", daemon=True).start()
 
     return {
         "status": "success",
-        "message": "Segment ve aynı etiketli diğer segmentler başarıyla doğrulandı.",
+        "message": "Segment ve aynı kişiye önerilmiş diğer segmentler başarıyla doğrulandı." if cascaded_ids else "Segment başarıyla doğrulandı.",
         "verification_status": "verified",
         "quality_gate": {"status": "processing"}
     }
@@ -979,11 +983,19 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
 
     run_id = seg.get('diarization_run_id')
 
+    # Bu segment daha önce bir öneriye (auto_matched) veya bir doğrulamaya
+    # (verified) sahip miydi? Öyleyse bu düzenleme sadece bu segmenti ilgilendiren
+    # bireysel bir düzeltmedir — aynı etiketteki diğer segmentlere yayılmaz.
+    # Segment hiç işlenmemiş/Bilinmeyen ise (taze bir "Kişi Ata"), o zaman bu
+    # kullanıcının o etiketin tamamı için verdiği bilinçli bir karardır ve
+    # aynı etiketteki diğer segmentlere de uygulanır (mevcut davranış korunur).
+    is_fresh_assignment = seg.get('auto_person_id') is None and seg.get('verified_person_id') is None
+
     if person_name:
         person_name = person_name.strip()
         if not person_name:
             raise HTTPException(status_code=400, detail="Geçersiz isim.")
-        
+
         # İsim ve Ses çakışması kontrolü (Akıllı Vektör Kontrolü)
         import person_assignment_service
         success, conflict_msg = person_assignment_service.check_voice_name_conflict(segment_id, person_name)
@@ -996,22 +1008,37 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
     if not success:
         raise HTTPException(status_code=500, detail="Segment güncellenemedi.")
 
-    if run_id:
-        old_label = seg.get('speaker_label')
-        if old_label:
+    cascaded_ids = []
+    old_label = seg.get('speaker_label')
+    if run_id and old_label:
+        if is_fresh_assignment:
+            # Taze atama: kullanıcı bilerek o etiketin tamamı için karar verdi.
             storage.update_segments_by_label_manual(run_id, old_label, person_id)
+        else:
+            # Zaten önerisi/durumu olan bir segment düzenleniyor: sadece aynı
+            # kişiye (auto_person_id) bağımsız olarak zaten eşleşmiş diğer
+            # segmentleri de doğrula, farklı/belirsiz olanlara dokunma.
+            cascaded_ids = storage.confirm_segments_by_label_and_person(run_id, old_label, person_id)
 
     # Ses referansını (embedding üretme + Qdrant'a yazma) arka planda yap —
     # isim ekrana hemen düşsün diye kullanıcıyı bu adım için bekletmiyoruz.
-    def _run_quality_gate(seg_id=segment_id, p_id=person_id):
+    def _run_quality_gate(seg_ids=[segment_id] + cascaded_ids, p_id=person_id):
         import quality_gate
-        quality_gate.quality_gate_and_feedback(seg_id, p_id)
+        for seg_id in seg_ids:
+            quality_gate.quality_gate_and_feedback(seg_id, p_id)
 
     threading.Thread(target=_run_quality_gate, name=f"QualityGate-Seg{segment_id}", daemon=True).start()
 
+    if is_fresh_assignment:
+        message = "Segment ve aynı etiketli diğer segmentler başarıyla güncellendi."
+    elif cascaded_ids:
+        message = "Segment ve aynı kişiye önerilmiş diğer segmentler başarıyla güncellendi."
+    else:
+        message = "Segment başarıyla güncellendi."
+
     return {
         "status": "success",
-        "message": "Segment ve aynı etiketli diğer segmentler başarıyla güncellendi.",
+        "message": message,
         "verification_status": "verified",
         "quality_gate": {"status": "processing"}
     }

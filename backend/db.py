@@ -160,6 +160,20 @@ def init_db():
         except Exception as e:
             print(f"[DB Migration Warning] segment_vector: {e}")
 
+    if "second_candidate_person_id" not in seg_cols:
+        try:
+            cur.execute("ALTER TABLE speaker_segments ADD COLUMN second_candidate_person_id INTEGER")
+            print("[DB Migration] 'second_candidate_person_id' sütunu speaker_segments tablosuna eklendi.")
+        except Exception as e:
+            print(f"[DB Migration Warning] second_candidate_person_id: {e}")
+
+    if "second_candidate_score" not in seg_cols:
+        try:
+            cur.execute("ALTER TABLE speaker_segments ADD COLUMN second_candidate_score REAL")
+            print("[DB Migration] 'second_candidate_score' sütunu speaker_segments tablosuna eklendi.")
+        except Exception as e:
+            print(f"[DB Migration Warning] second_candidate_score: {e}")
+
     conn.commit()
 
     # --- STARTUP REPAIR: Takılı kalmış 'processing' durumlarını düzelt ---

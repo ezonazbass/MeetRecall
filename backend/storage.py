@@ -250,16 +250,18 @@ def get_segments_by_run(run_id):
     conn = get_connection()
     cur = conn.cursor()
     query = """
-        SELECT s.*, 
+        SELECT s.*,
                p1.full_name as verified_person_name,
                p2.full_name as auto_person_name,
+               p3.full_name as second_candidate_person_name,
                r.file_path
         FROM speaker_segments s
         JOIN diarization_runs d ON s.diarization_run_id = d.id
         JOIN recordings r ON d.recording_id = r.id
         LEFT JOIN persons p1 ON s.verified_person_id = p1.id
         LEFT JOIN persons p2 ON s.auto_person_id = p2.id
-        WHERE s.diarization_run_id = ? 
+        LEFT JOIN persons p3 ON s.second_candidate_person_id = p3.id
+        WHERE s.diarization_run_id = ?
         ORDER BY s.start_time
     """
     rows = cur.execute(query, (run_id,)).fetchall()
@@ -400,12 +402,55 @@ def update_segment_auto_match(segment_id, person_id, score, status):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
-        UPDATE speaker_segments 
+        UPDATE speaker_segments
         SET auto_person_id = ?, auto_match_score = ?, verification_status = ?
         WHERE id = ?
     """, (person_id, score, status, segment_id))
     conn.commit()
     conn.close()
+
+def update_segment_ambiguous_match(segment_id, person_id, score, second_person_id, second_score):
+    """İki farklı adayın da eşik üstü çıktığı, aralarındaki farkın az olduğu durumda segmenti 'ambiguous' işaretler."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE speaker_segments
+        SET auto_person_id = ?, auto_match_score = ?,
+            second_candidate_person_id = ?, second_candidate_score = ?,
+            verification_status = 'ambiguous'
+        WHERE id = ?
+    """, (person_id, score, second_person_id, second_score, segment_id))
+    conn.commit()
+    conn.close()
+
+def confirm_segments_by_label_and_person(run_id, speaker_label, person_id):
+    """
+    Aynı run + aynı etikette olup, BAĞIMSIZ OLARAK ZATEN aynı kişiye
+    (auto_person_id = person_id) otomatik eşleşmiş (auto_matched) segmentleri
+    topluca doğrular. Farklı kişiye eşleşmiş, belirsiz (ambiguous) veya hiç
+    taranmamış segmentlere dokunmaz. Doğrulanan segment ID'lerini döner
+    (her biri için ayrıca Qdrant referansı eklenebilsin diye).
+    """
+    conn = get_connection()
+    cur = conn.cursor()
+    rows = cur.execute("""
+        SELECT id FROM speaker_segments
+        WHERE diarization_run_id = ? AND speaker_label = ?
+          AND verification_status = 'auto_matched' AND auto_person_id = ?
+    """, (run_id, speaker_label, person_id)).fetchall()
+    segment_ids = [row['id'] for row in rows]
+
+    if segment_ids:
+        cur.execute("""
+            UPDATE speaker_segments
+            SET verified_person_id = ?, verification_status = 'verified'
+            WHERE diarization_run_id = ? AND speaker_label = ?
+              AND verification_status = 'auto_matched' AND auto_person_id = ?
+        """, (person_id, run_id, speaker_label, person_id))
+        conn.commit()
+
+    conn.close()
+    return segment_ids
 
 def confirm_segment(segment_id):
     """Otomatik eşleşen konuşmacıyı onaylar (verified_person_id güncellenir)."""
