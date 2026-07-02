@@ -423,6 +423,25 @@ def update_segment_ambiguous_match(segment_id, person_id, score, second_person_i
     conn.commit()
     conn.close()
 
+def get_active_voice_samples_by_segment(segment_id):
+    """Bu segmente ait, hâlâ aktif olan ses referans kayıtlarını döner (normalde 0 ya da 1 tane olur)."""
+    conn = get_connection()
+    cur = conn.cursor()
+    rows = cur.execute(
+        "SELECT * FROM person_voice_samples WHERE segment_id = ? AND is_active = 1",
+        (segment_id,)
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+def deactivate_voice_sample(sample_id):
+    """Bir ses referans kaydını pasif yapar (Qdrant'taki gerçek nokta ayrıca silinmelidir)."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("UPDATE person_voice_samples SET is_active = 0 WHERE id = ?", (sample_id,))
+    conn.commit()
+    conn.close()
+
 def confirm_segments_by_label_and_person(run_id, speaker_label, person_id):
     """
     Aynı run + aynı etikette olup, BAĞIMSIZ OLARAK ZATEN aynı kişiye

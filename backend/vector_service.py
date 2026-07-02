@@ -164,6 +164,13 @@ class VectorService:
                 })
         return hits
 
+    def delete_point(self, point_id):
+        """Belirli bir noktayı (point) ID'sine göre Qdrant'tan siler."""
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=[point_id]
+        )
+
     def delete_speaker_vectors(self, person_id):
         from qdrant_client.http.models import Filter, FieldCondition, MatchValue
         self.client.delete(

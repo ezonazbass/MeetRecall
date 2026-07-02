@@ -347,6 +347,21 @@ def enroll_person_from_segment(segment_id, person_name):
 
         if duration >= MIN_DURATION_SECONDS and len(transcript.strip()) >= MIN_TRANSCRIPT_LENGTH and not is_overlap:
             sample_quality = "excellent" if duration >= 6.0 else "good"
+
+            # Bu segment daha önce (aynı ya da başka) bir kişiye referans olarak
+            # eklenmiş miydi? Öyleyse eski (artık geçersiz) referansı Qdrant'tan
+            # ve SQLite'tan temizle — bir segmentin albümde en fazla bir referansı
+            # olmalı, aksi halde düzeltilen yanlış atamalar kalıcı çöp olarak kalır.
+            try:
+                old_samples = storage.get_active_voice_samples_by_segment(segment_id)
+                for old_sample in old_samples:
+                    service.delete_point(old_sample['qdrant_point_id'])
+                    storage.deactivate_voice_sample(old_sample['id'])
+                    print(f"[Enroll] Segment #{segment_id} için eski ses referansı temizlendi "
+                          f"(Point: {old_sample['qdrant_point_id'][:8]}...).")
+            except Exception as cleanup_err:
+                print(f"[Enroll Warning] Eski referans temizlenirken hata: {cleanup_err}")
+
             point_id = service.upsert_speaker(
                 person_id=person_id,
                 person_name=person_name,
@@ -358,11 +373,6 @@ def enroll_person_from_segment(segment_id, person_name):
                     "sample_quality": sample_quality
                 }
             )
-            from db import get_connection
-            conn = get_connection()
-            conn.execute("DELETE FROM person_voice_samples WHERE segment_id = ?", (segment_id,))
-            conn.commit()
-            conn.close()
 
             storage.add_person_voice_sample(
                 person_id=person_id,

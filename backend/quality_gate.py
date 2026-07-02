@@ -140,6 +140,20 @@ def quality_gate_and_feedback(segment_id, person_id):
             print(f"  [ERROR] Segment #{segment_id} için embedding üretilemedi.")
             return {"status": "error", "reason": "Embedding üretilemedi"}
 
+        # Bu segment daha önce (aynı ya da başka) bir kişiye referans olarak
+        # eklenmiş miydi? Öyleyse eski (artık geçersiz) referansı Qdrant'tan
+        # ve SQLite'tan temizle — bir segmentin albümde en fazla bir referansı
+        # olmalı, aksi halde düzeltilen yanlış atamalar kalıcı çöp olarak kalır.
+        try:
+            old_samples = storage.get_active_voice_samples_by_segment(segment_id)
+            for old_sample in old_samples:
+                service.delete_point(old_sample['qdrant_point_id'])
+                storage.deactivate_voice_sample(old_sample['id'])
+                print(f"  [INFO] Segment #{segment_id} için eski ses referansı temizlendi "
+                      f"(Point: {old_sample['qdrant_point_id'][:8]}...).")
+        except Exception as cleanup_err:
+            print(f"  [WARNING] Eski referans temizlenirken hata: {cleanup_err}")
+
         # Kişi bilgisini al (person_name için)
         person = storage.get_person_by_id(person_id)
         if not person:
