@@ -213,38 +213,9 @@ def start_background_scan(run_id):
     if run_id is None:
         return
 
-    # Sisteme kayıtlı hiç konuşmacı yoksa aramayı hemen atla ve durumları completed yap (Spinner dönmesin, CPU yorulmasın)
-    try:
-        from db import get_connection
-        conn_check = get_connection()
-        person_count = conn_check.execute("SELECT COUNT(*) FROM persons").fetchone()[0]
-        conn_check.close()
-        
-        if person_count == 0:
-            print(f"[AutoScan] Run #{run_id}: Veritabanında kayıtlı kişi yok, tarama atlanıyor.")
-            conn = get_connection()
-            cur = conn.cursor()
-            # Doğrulanmamış segmentleri 'completed' yap (taramaya gerek yok)
-            cur.execute("""
-                UPDATE speaker_segments 
-                SET verification_status = 'completed' 
-                WHERE diarization_run_id = ? AND verified_person_id IS NULL
-            """, (run_id,))
-            
-            # Kayıt durumunu da completed yap
-            row = conn.execute("SELECT recording_id FROM diarization_runs WHERE id = ?", (run_id,)).fetchone()
-            if row:
-                recording_id = row['recording_id']
-                cur.execute("""
-                    UPDATE recordings 
-                    SET auto_scan_status = 'completed', identification_status = 'completed' 
-                    WHERE id = ?
-                """, (recording_id,))
-            conn.commit()
-            conn.close()
-            return
-    except Exception as check_err:
-        print(f"[AutoScan] Bos veritabanı kontrol hatası: {check_err}")
+    # Not: Sistemde kayıtlı kişi olmasa bile tarama başlatılır — her segment
+    # gerçek akıştan (processing -> embedding -> arama -> sonuç) geçer ki
+    # spinner her zaman görünsün ve kullanıcı taramanın çalıştığını görsün.
 
     # Yarış durumlarını (race condition) önlemek için senkron olarak veri tabanında durumları 'processing' yapıyoruz.
     try:

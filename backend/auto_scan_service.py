@@ -30,30 +30,10 @@ def run_auto_scan(recording_id=None):
         print("[Auto-Scan] Veritabaninda kayit bulunamadi.")
         return
 
-    # Erken çıkış: Qdrant'ta hiç ses örneği yoksa
-    try:
-        from db import get_connection
-        conn = get_connection()
-        sample_count = conn.execute('SELECT COUNT(*) FROM person_voice_samples WHERE is_active = 1').fetchone()[0]
-        conn.close()
-    except Exception as db_err:
-        print(f"[Auto-Scan Error] Ses ornegi kontrolu hatasi: {db_err}")
-        sample_count = 0
-
-    if sample_count == 0:
-        print('[Auto-Scan] Sistemde ses ornegi yok, segmentler Unknown yapiliyor.')
-        for r in recs:
-            run_id = storage.get_latest_run_id(r['id'])
-            if not run_id:
-                continue
-            segments = storage.get_segments_by_run(run_id)
-            unverified = [s for s in segments if not s.get('verified_person_id') and s.get('verification_status') != 'verified']
-            for s in unverified:
-                storage.update_segment_auto_match(s['id'], None, None, 'Unknown')
-            storage.update_recording_step_status(r['id'], auto_scan_status='completed')
-        return
-
     # Ana tarama: her kayıt için bireysel segment işleme
+    # (Qdrant'ta ses örneği olmasa bile her segment gerçek akıştan geçer:
+    #  processing -> embedding -> arama -> sonuç. Böylece spinner her zaman görünür
+    #  ve kullanıcı taramanın gerçekten çalıştığını görür.)
     from person_assignment_service import scan_unverified_segments_in_run
 
     for r in recs:
