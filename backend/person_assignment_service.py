@@ -317,10 +317,16 @@ def rescan_unknown_segments_against_vector(new_vector, person_id, exclude_record
 
     Not: Bu fonksiyon mevcut tek-kayıt tarama akışına (scan_unverified_segments_in_run)
     hiç dokunmaz, ondan tamamen bağımsız, ayrı bir kontroldür.
+
+    Not 2: İlk kayıt(lar) Qdrant'ta hiç referans yokken tarandıysa, o segmentlerin
+    segment_vector'ü hiç üretilmemiş olabilir (scan_unverified_segments_in_run'daki
+    "koleksiyon boş -> hızlıca Unknown'a düş" kısayolu yüzünden). Böyle segmentleri
+    de geriye dönük eşleşmeden mahrum bırakmamak için, önbellekte vektörü olmayanlar
+    için burada (arka plan thread'i içinde) vektör üretilip SQLite'a kaydedilir.
     """
     import json
     from db import get_connection
-    from quality_gate import calculate_cosine_similarity
+    from quality_gate import calculate_cosine_similarity, extract_segment_embedding
 
     if not new_vector:
         return
@@ -333,7 +339,6 @@ def rescan_unknown_segments_against_vector(new_vector, person_id, exclude_record
             WHERE s.verification_status = 'completed'
               AND s.verified_person_id IS NULL
               AND s.auto_person_id IS NULL
-              AND s.segment_vector IS NOT NULL
               AND d.recording_id != ?
         """, (exclude_recording_id,)).fetchall()
     else:
@@ -342,7 +347,6 @@ def rescan_unknown_segments_against_vector(new_vector, person_id, exclude_record
             WHERE verification_status = 'completed'
               AND verified_person_id IS NULL
               AND auto_person_id IS NULL
-              AND segment_vector IS NOT NULL
         """).fetchall()
     conn.close()
 
@@ -352,6 +356,7 @@ def rescan_unknown_segments_against_vector(new_vector, person_id, exclude_record
     print(f"[Rescan] {len(rows)} 'Bilinmeyen' segment, Person #{person_id} için az önce eklenen "
           f"referansla doğrudan karşılaştırılıyor...")
     matched_count = 0
+    service = None
 
     for row in rows:
         seg_id = row['id']
@@ -359,8 +364,29 @@ def rescan_unknown_segments_against_vector(new_vector, person_id, exclude_record
             vector = json.loads(row['segment_vector']) if row['segment_vector'] else None
         except Exception:
             vector = None
+
         if not vector:
-            continue
+            # Önbellekte yok (muhtemelen ilk kayıt Qdrant boşken tarandı) — şimdi üret.
+            seg = storage.get_segment(seg_id)
+            if not seg:
+                continue
+            if service is None:
+                from vector_service import get_vector_service
+                service = get_vector_service()
+            vector = extract_segment_embedding(seg, service)
+            if not vector:
+                continue
+            try:
+                conn2 = get_connection()
+                conn2.execute(
+                    "UPDATE speaker_segments SET segment_vector = ? WHERE id = ?",
+                    (json.dumps(vector), seg_id)
+                )
+                conn2.commit()
+                conn2.close()
+                print(f"[Rescan] Segment #{seg_id} ses parmak izi ilk kez üretildi ve önbelleklendi.")
+            except Exception as db_save_err:
+                print(f"[Rescan Warning] Segment #{seg_id} parmak izi kaydetme hatası: {db_save_err}")
 
         score = calculate_cosine_similarity(vector, new_vector)
         if score >= THRESHOLD:
