@@ -941,19 +941,24 @@ def confirm_segment_endpoint(segment_id: int):
 
     person_id = result
 
-    import quality_gate
-    gate_result = quality_gate.quality_gate_and_feedback(segment_id, person_id)
-
     if run_id:
         old_label = seg.get('speaker_label')
         if old_label:
             storage.update_segments_by_label_manual(run_id, old_label, person_id)
 
+    # Ses referansını (embedding üretme + Qdrant'a yazma) arka planda yap —
+    # isim/onay ekrana hemen düşsün diye kullanıcıyı bu adım için bekletmiyoruz.
+    def _run_quality_gate(seg_id=segment_id, p_id=person_id):
+        import quality_gate
+        quality_gate.quality_gate_and_feedback(seg_id, p_id)
+
+    threading.Thread(target=_run_quality_gate, name=f"QualityGate-Seg{segment_id}", daemon=True).start()
+
     return {
         "status": "success",
         "message": "Segment ve aynı etiketli diğer segmentler başarıyla doğrulandı.",
         "verification_status": "verified",
-        "quality_gate": gate_result
+        "quality_gate": {"status": "processing"}
     }
 
 
@@ -991,19 +996,24 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
     if not success:
         raise HTTPException(status_code=500, detail="Segment güncellenemedi.")
 
-    import quality_gate
-    gate_result = quality_gate.quality_gate_and_feedback(segment_id, person_id)
-
     if run_id:
         old_label = seg.get('speaker_label')
         if old_label:
             storage.update_segments_by_label_manual(run_id, old_label, person_id)
 
+    # Ses referansını (embedding üretme + Qdrant'a yazma) arka planda yap —
+    # isim ekrana hemen düşsün diye kullanıcıyı bu adım için bekletmiyoruz.
+    def _run_quality_gate(seg_id=segment_id, p_id=person_id):
+        import quality_gate
+        quality_gate.quality_gate_and_feedback(seg_id, p_id)
+
+    threading.Thread(target=_run_quality_gate, name=f"QualityGate-Seg{segment_id}", daemon=True).start()
+
     return {
         "status": "success",
         "message": "Segment ve aynı etiketli diğer segmentler başarıyla güncellendi.",
         "verification_status": "verified",
-        "quality_gate": gate_result
+        "quality_gate": {"status": "processing"}
     }
 
 
