@@ -1819,24 +1819,54 @@
         }
 
         let segmentPlayTimeout = null;
-        function playSegment(start, end) {
+        let currentlyPlayingSegmentId = null;
+        let currentlyPlayingBtn = null;
+
+        function resetPlayButton(btn) {
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-play" style="margin-left:2px; font-size: 0.7rem;"></i>';
+            }
+        }
+
+        function playSegment(segmentId, start, end, btnElement) {
             const player = document.getElementById('mainAudioPlayer');
             if (!player) return;
-            
+
             // Stop any existing segment stop timeout
             if (segmentPlayTimeout) {
                 clearTimeout(segmentPlayTimeout);
                 segmentPlayTimeout = null;
             }
-            
+
+            // Aynı butona tekrar basıldıysa: çalmayı durdur, tekrar başlatma.
+            if (currentlyPlayingSegmentId === segmentId) {
+                player.pause();
+                resetPlayButton(currentlyPlayingBtn);
+                currentlyPlayingSegmentId = null;
+                currentlyPlayingBtn = null;
+                return;
+            }
+
+            // Başka bir kesit çalıyorsa, onun butonunu eski haline döndür.
+            resetPlayButton(currentlyPlayingBtn);
+
             // Seek and play
             player.currentTime = start;
             player.play();
-            
+
+            currentlyPlayingSegmentId = segmentId;
+            currentlyPlayingBtn = btnElement || null;
+            if (currentlyPlayingBtn) {
+                currentlyPlayingBtn.innerHTML = '<i class="fas fa-stop" style="font-size: 0.7rem;"></i>';
+            }
+
             // Set timeout to pause when segment ends
             const durationMs = (end - start) * 1000;
             segmentPlayTimeout = setTimeout(() => {
                 player.pause();
+                resetPlayButton(currentlyPlayingBtn);
+                currentlyPlayingSegmentId = null;
+                currentlyPlayingBtn = null;
             }, durationMs);
         }
 
@@ -2142,11 +2172,11 @@
                                 <p class="segment-text" style="font-size:0.95rem; line-height:1.6; color:#1e293b;">${seg.text}</p>
                             </div>
                             <div style="align-self: flex-start; padding-left: 10px; padding-top: 5px;">
-                                <button onclick="playSegment(${seg.start}, ${seg.end})" 
+                                <button id="play-btn-${seg.id}" onclick="playSegment(${seg.id}, ${seg.start}, ${seg.end}, this)"
                                         style="background:var(--primary-light); color:var(--primary-dark); border:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; transition:0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05);"
                                         onmouseover="this.style.background='var(--primary)'; this.style.color='var(--bg-dark)'; this.style.transform='scale(1.1)';"
                                         onmouseout="this.style.background='var(--primary-light)'; this.style.color='var(--primary-dark)'; this.style.transform='scale(1)';"
-                                        title="Bu kesiti dinle">
+                                        title="Bu kesiti dinle/durdur">
                                     <i class="fas fa-play" style="margin-left:2px; font-size: 0.7rem;"></i>
                                 </button>
                             </div>
