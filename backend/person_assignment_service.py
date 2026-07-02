@@ -14,6 +14,9 @@ from quality_gate import extract_segment_embedding, MIN_DURATION_SECONDS, MIN_TR
 # kullanıcı iki adaydan birini seçer ya da kendi elle atar.
 AMBIGUOUS_MARGIN = 0.10
 
+# Otomatik eşleştirme benzerlik eşiği (auto_scan_service.py'deki THRESHOLD ile aynı değer).
+THRESHOLD = 0.6
+
 
 def scan_unverified_segments_in_run(run_id, threshold=0.6):
     """
@@ -299,6 +302,75 @@ def start_background_scan(run_id):
     print(f"[AutoScan] Run #{run_id} için arka plan tarama thread'i başlatıldı.")
 
 
+def rescan_unknown_segments_against_vector(new_vector, person_id, exclude_recording_id=None):
+    """
+    Bir kişiye yeni bir ses referansı eklendiğinde (Onayla/Editle/Kişi Ata sonrası)
+    çağrılır: BAŞKA kayıtlarda daha önce taranıp 'Bilinmeyen' (completed, hiç eşleşme
+    yok) kalmış segmentleri, Qdrant'ın tamamını yeniden aramadan, SADECE az önce
+    eklenen bu TEK vektörle doğrudan karşılaştırır (cosine similarity). Sadece daha
+    önce zaten bir kez taranmış (segment_vector cache'i olan) segmentlere bakar —
+    embedding modelini yeniden çalıştırmaya gerek yok.
+
+    exclude_recording_id verilirse, atamanın yapıldığı kaydın kendisi bu taramaya
+    hiç dahil edilmez — sadece DİĞER kayıtlardaki Bilinmeyen'lere bakılır, aynı
+    kayıt içindeki (zaten kendi akışıyla halledilen) segmentlerle karışmaz.
+
+    Not: Bu fonksiyon mevcut tek-kayıt tarama akışına (scan_unverified_segments_in_run)
+    hiç dokunmaz, ondan tamamen bağımsız, ayrı bir kontroldür.
+    """
+    import json
+    from db import get_connection
+    from quality_gate import calculate_cosine_similarity
+
+    if not new_vector:
+        return
+
+    conn = get_connection()
+    if exclude_recording_id is not None:
+        rows = conn.execute("""
+            SELECT s.id, s.segment_vector FROM speaker_segments s
+            JOIN diarization_runs d ON s.diarization_run_id = d.id
+            WHERE s.verification_status = 'completed'
+              AND s.verified_person_id IS NULL
+              AND s.auto_person_id IS NULL
+              AND s.segment_vector IS NOT NULL
+              AND d.recording_id != ?
+        """, (exclude_recording_id,)).fetchall()
+    else:
+        rows = conn.execute("""
+            SELECT id, segment_vector FROM speaker_segments
+            WHERE verification_status = 'completed'
+              AND verified_person_id IS NULL
+              AND auto_person_id IS NULL
+              AND segment_vector IS NOT NULL
+        """).fetchall()
+    conn.close()
+
+    if not rows:
+        return
+
+    print(f"[Rescan] {len(rows)} 'Bilinmeyen' segment, Person #{person_id} için az önce eklenen "
+          f"referansla doğrudan karşılaştırılıyor...")
+    matched_count = 0
+
+    for row in rows:
+        seg_id = row['id']
+        try:
+            vector = json.loads(row['segment_vector']) if row['segment_vector'] else None
+        except Exception:
+            vector = None
+        if not vector:
+            continue
+
+        score = calculate_cosine_similarity(vector, new_vector)
+        if score >= THRESHOLD:
+            storage.update_segment_auto_match(seg_id, person_id, score, 'auto_matched')
+            matched_count += 1
+            print(f"[Rescan] Segment #{seg_id} → Person #{person_id} (skor: {score:.3f}) [geriye dönük eşleşme]")
+
+    print(f"[Rescan] Tamamlandı. {matched_count}/{len(rows)} segment yeniden eşleşti.")
+
+
 def enroll_person_from_segment(segment_id, person_name):
     """
     Seçilen segmentten ses parmak izi üretir, Qdrant'a kaydeder
@@ -380,6 +452,16 @@ def enroll_person_from_segment(segment_id, person_name):
                 qdrant_point_id=point_id,
                 sample_quality=sample_quality
             )
+
+            # Bu kişi başka kayıtlarda daha önce 'Bilinmeyen' kalmış olabilir —
+            # arka planda (isteğe hemen cevap dönebilmek için) geriye dönük kontrol et.
+            threading.Thread(
+                target=rescan_unknown_segments_against_vector,
+                args=(vector, person_id),
+                kwargs={"exclude_recording_id": seg.get('recording_id')},
+                name=f"RescanUnknown-Person{person_id}",
+                daemon=True
+            ).start()
 
         # Aynı label'daki tüm segmentleri doğrudan bu kişiye doğrulanmış (verified) olarak ata
         run_id = seg['diarization_run_id']

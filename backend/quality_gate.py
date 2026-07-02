@@ -202,7 +202,9 @@ def quality_gate_and_feedback(segment_id, person_id):
             "status": "success",
             "person_name": person_name,
             "qdrant_point_id": point_id,
-            "duration": duration
+            "duration": duration,
+            "vector": vector,
+            "recording_id": seg.get('recording_id')
         }
 
     except Exception as e:

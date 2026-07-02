@@ -951,10 +951,17 @@ def confirm_segment_endpoint(segment_id: int):
 
     # Ses referansını (embedding üretme + Qdrant'a yazma) arka planda yap —
     # isim/onay ekrana hemen düşsün diye kullanıcıyı bu adım için bekletmiyoruz.
+    # Her segment başarıyla eklendiğinde, bu kişinin başka kayıtlarda daha önce
+    # 'Bilinmeyen' kalmış segmentlerini de geriye dönük olarak kontrol ediyoruz.
     def _run_quality_gate(seg_ids=[segment_id] + cascaded_ids, p_id=person_id):
         import quality_gate
+        import person_assignment_service
         for seg_id in seg_ids:
-            quality_gate.quality_gate_and_feedback(seg_id, p_id)
+            result = quality_gate.quality_gate_and_feedback(seg_id, p_id)
+            if result.get('status') == 'success' and result.get('vector'):
+                person_assignment_service.rescan_unknown_segments_against_vector(
+                    result['vector'], p_id, exclude_recording_id=result.get('recording_id')
+                )
 
     threading.Thread(target=_run_quality_gate, name=f"QualityGate-Seg{segment_id}", daemon=True).start()
 
@@ -1022,10 +1029,17 @@ def edit_segment_endpoint(segment_id: int, payload: dict):
 
     # Ses referansını (embedding üretme + Qdrant'a yazma) arka planda yap —
     # isim ekrana hemen düşsün diye kullanıcıyı bu adım için bekletmiyoruz.
+    # Her segment başarıyla eklendiğinde, bu kişinin başka kayıtlarda daha önce
+    # 'Bilinmeyen' kalmış segmentlerini de geriye dönük olarak kontrol ediyoruz.
     def _run_quality_gate(seg_ids=[segment_id] + cascaded_ids, p_id=person_id):
         import quality_gate
+        import person_assignment_service
         for seg_id in seg_ids:
-            quality_gate.quality_gate_and_feedback(seg_id, p_id)
+            result = quality_gate.quality_gate_and_feedback(seg_id, p_id)
+            if result.get('status') == 'success' and result.get('vector'):
+                person_assignment_service.rescan_unknown_segments_against_vector(
+                    result['vector'], p_id, exclude_recording_id=result.get('recording_id')
+                )
 
     threading.Thread(target=_run_quality_gate, name=f"QualityGate-Seg{segment_id}", daemon=True).start()
 

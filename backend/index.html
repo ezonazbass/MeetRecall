@@ -1507,7 +1507,13 @@
                     } else if (qg.status === "error") {
                         showToast(`Ses referansı kaydedilirken hata oluştu.`, 'warning');
                     }
-                    if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
+                    if (currentRecordingId) {
+                        await openDetailInSplit(currentRecordingId, true);
+                        // Ses referansı kaydı + geriye dönük eşleşme kontrolü arka planda
+                        // birkaç saniye sürebilir; bu ekranı da bir süre yoklamaya devam et
+                        // ki o güncellemeler sayfayı elle yenilemeden görünsün.
+                        startBackgroundAutoScanPolling(currentRecordingId);
+                    }
                 } else {
                     alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
                     if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
@@ -1539,7 +1545,13 @@
                     } else if (qg.status === "error") {
                         showToast(`Ses referansı kaydedilirken hata oluştu.`, 'warning');
                     }
-                    if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
+                    if (currentRecordingId) {
+                        await openDetailInSplit(currentRecordingId, true);
+                        // Ses referansı kaydı + geriye dönük eşleşme kontrolü arka planda
+                        // birkaç saniye sürebilir; bu ekranı da bir süre yoklamaya devam et
+                        // ki o güncellemeler sayfayı elle yenilemeden görünsün.
+                        startBackgroundAutoScanPolling(currentRecordingId);
+                    }
                 } else {
                     alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
                     if (currentRecordingId) openDetailInSplit(currentRecordingId, true);
@@ -1913,7 +1925,10 @@
                 });
                 const data = await res.json();
                 if (data.status === "success") {
-                    if (currentRecordingId) await openDetailInSplit(currentRecordingId, true);
+                    if (currentRecordingId) {
+                        await openDetailInSplit(currentRecordingId, true);
+                        startBackgroundAutoScanPolling(currentRecordingId);
+                    }
                 } else {
                     alert("Hata: " + (data.detail || data.message || "Bilinmeyen hata"));
                 }
