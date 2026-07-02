@@ -2169,6 +2169,23 @@
                         if (el) el.innerHTML = renderAiBtnStatus(ai_results[t], data.summary_status);
                     });
 
+                    // Her şey gerçekten bittiyse polling'i burada da durdur — bu kontrol
+                    // sadece tam (silent olmayan) render'da yapılıyordu, silent (arka plan
+                    // polling) hep erken return ettiği için hiç durmuyor, rozet ("Eşleştiriyor...")
+                    // iş bitse bile MAX_POLL_ATTEMPTS'e kadar (dakikalarca) takılı kalıyordu.
+                    const stillPendingAutoScan = data.segments.some(seg => !seg.verification_status || seg.verification_status === 'processing');
+                    const stillScanning = data.auto_scan_status === 'processing' || data.identification_status === 'processing';
+                    const stillIngesting = data.status !== 'completed';
+                    const stillSummarizing = data.summary_status === 'processing';
+
+                    if (!stillIngesting && !stillPendingAutoScan && !globalAutoScanActive && !stillScanning && !stillSummarizing) {
+                        stopBackgroundAutoScanPolling();
+                        const finalBadge = document.getElementById(`loader-badge-${id}`);
+                        if (finalBadge) {
+                            finalBadge.innerHTML = `<span style="font-size: 0.65rem; font-weight: 800; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-check-circle"></i> Kütüphanede</span>`;
+                        }
+                    }
+
                     return;
                 }
 
