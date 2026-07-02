@@ -90,6 +90,29 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
         conn.close()
         return
 
+    # Qdrant koleksiyonunda hiç referans vektör yoksa (gerçek nokta sayısı, SQLite
+    # tablolarına değil doğrudan Qdrant'a bakılarak) embedding üretmeye/aramaya
+    # hiç gerek yok — model yüklemeden hızlıca Unknown'a düş.
+    try:
+        collection_info = service.client.get_collection(collection_name=service.collection_name)
+        if collection_info.points_count == 0:
+            print(f"[AutoScan] Run #{run_id}: Qdrant koleksiyonu boş (0 nokta), embedding üretilmeden segmentler tamamlanıyor.")
+            conn = get_connection()
+            cur = conn.cursor()
+            for seg in unverified:
+                cur.execute(
+                    "UPDATE speaker_segments SET verification_status = 'completed' WHERE id = ?",
+                    (seg['id'],)
+                )
+            conn.commit()
+            conn.close()
+            if recording_id:
+                storage.update_recording_step_status(recording_id, identification_status='completed',
+                                                     auto_scan_status='completed')
+            return
+    except Exception as e:
+        print(f"[AutoScan] Qdrant koleksiyon boyutu kontrol edilemedi, normal akışa devam ediliyor: {e}")
+
     matched_count = 0
     for seg in unverified:
         seg_id = seg['id']
