@@ -1,6 +1,6 @@
 import os
 import sys
-import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import storage
 import llm_service
 
@@ -8,6 +8,35 @@ import llm_service
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 ANALYSIS_TYPES = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
+
+# 7 analiz türünü hepsini birden değil, Gemini'nin dakikalık istek limitine
+# takılmamak için en fazla bu kadarını aynı anda üretiyoruz.
+MAX_PARALLEL_ANALYSES = 3
+
+
+def _generate_single_analysis(recording_id, a_type, full_text, log_prefix):
+    """Tek bir analiz türünü üretir ve kaydeder (paralel çalıştırılabilir, bağımsız birim).
+    Kasıtlı olarak hiçbir hatayı dışarı fırlatmaz — diğer paralel türlerin etkilenmemesi için."""
+    try:
+        existing = storage.get_ai_analysis(recording_id, a_type)
+
+        if existing and not llm_service.is_analysis_error(existing):
+            print(f"[{log_prefix}] {a_type} zaten mevcut (cache) → atlandı (0 token)")
+            return
+
+        if existing:
+            print(f"[{log_prefix}] {a_type} hatalı/yarım kalmış kayıt onarılıyor...")
+        else:
+            print(f"[{log_prefix}] {a_type} üretiliyor...")
+
+        result = llm_service.analyze_transcript(full_text, a_type)
+        if result and len(result) > 20 and not llm_service.is_analysis_error(result):
+            storage.save_ai_analysis(recording_id, a_type, result)
+            print(f"[{log_prefix}] ✅ {a_type} başarıyla kaydedildi.")
+        else:
+            print(f"[{log_prefix}] ❌ {a_type} üretilemedi (API hatası veya boş sonuç).")
+    except Exception as e:
+        print(f"[{log_prefix}] ❌ {a_type} üretim hatası: {e}")
 
 
 def generate_analyses_for_recording(recording_id, log_prefix="AI-Analiz"):
@@ -36,29 +65,13 @@ def generate_analyses_for_recording(recording_id, log_prefix="AI-Analiz"):
         input_tokens = llm_service.count_tokens(full_text)
         print(f"[{log_prefix}] Kayıt #{recording_id} — Temizlenmiş transkript: {input_tokens:,} token")
 
-        for a_type in ANALYSIS_TYPES:
-            existing = storage.get_ai_analysis(recording_id, a_type)
-
-            if existing and not llm_service.is_analysis_error(existing):
-                print(f"[{log_prefix}] {a_type} zaten mevcut (cache) → atlandı (0 token)")
-                continue
-
-            if existing:
-                print(f"[{log_prefix}] {a_type} hatalı/yarım kalmış kayıt onarılıyor...")
-            else:
-                print(f"[{log_prefix}] {a_type} üretiliyor...")
-
-            try:
-                result = llm_service.analyze_transcript(full_text, a_type)
-                if result and len(result) > 20 and not llm_service.is_analysis_error(result):
-                    storage.save_ai_analysis(recording_id, a_type, result)
-                    print(f"[{log_prefix}] ✅ {a_type} başarıyla kaydedildi.")
-                else:
-                    print(f"[{log_prefix}] ❌ {a_type} üretilemedi (API hatası veya boş sonuç).")
-            except Exception as e:
-                print(f"[{log_prefix}] ❌ {a_type} üretim hatası: {e}")
-
-            time.sleep(1)
+        with ThreadPoolExecutor(max_workers=MAX_PARALLEL_ANALYSES) as executor:
+            futures = [
+                executor.submit(_generate_single_analysis, recording_id, a_type, full_text, log_prefix)
+                for a_type in ANALYSIS_TYPES
+            ]
+            for future in as_completed(futures):
+                future.result()  # Hata varsa burada yeniden fırlatılır (loglanabilsin diye)
 
         usage = llm_service.get_session_token_usage()
         print(f"[{log_prefix}] Kayıt #{recording_id} tamamlandı — "
