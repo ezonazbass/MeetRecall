@@ -98,13 +98,16 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
         conn.close()
         return
 
-    # Qdrant koleksiyonunda hiç referans vektör yoksa (gerçek nokta sayısı, SQLite
-    # tablolarına değil doğrudan Qdrant'a bakılarak) embedding üretmeye/aramaya
-    # hiç gerek yok — model yüklemeden hızlıca Unknown'a düş.
+    # Qdrant koleksiyonunda hiç referans vektör yoksa aramanın (Qdrant sorgusunun)
+    # hiç anlamı yok — kullanıcıyı beklemeden segmentleri hemen 'Bilinmeyen'
+    # (completed) yap. Ancak ses parmak izlerini (segment_vector) yine de arka
+    # planda üretip SQLite'a kaydediyoruz ki ileride biri referans eklediğinde
+    # (rescan_unknown_segments_against_vector) bu segmentler karşılaştırılabilsin.
     try:
         collection_info = service.client.get_collection(collection_name=service.collection_name)
         if collection_info.points_count == 0:
-            print(f"[AutoScan] Run #{run_id}: Qdrant koleksiyonu boş (0 nokta), embedding üretilmeden segmentler tamamlanıyor.")
+            print(f"[AutoScan] Run #{run_id}: Qdrant koleksiyonu boş (0 nokta), aramadan segmentler tamamlanıyor "
+                  f"(vektör üretimi arka planda devam edecek).")
             conn = get_connection()
             cur = conn.cursor()
             for seg in unverified:
@@ -117,6 +120,37 @@ def scan_unverified_segments_in_run(run_id, threshold=0.6):
             if recording_id:
                 storage.update_recording_step_status(recording_id, identification_status='completed',
                                                      auto_scan_status='completed')
+
+            def _generate_vectors_in_background(segs=unverified, svc=service):
+                import json
+                for seg in segs:
+                    seg_id = seg['id']
+                    duration = seg.get('duration_seconds') or ((seg.get('end_time') or 0) - (seg.get('start_time') or 0))
+                    transcript = seg.get('transcript_text') or ''
+                    if duration < MIN_DURATION_SECONDS or len(transcript.strip()) < MIN_TRANSCRIPT_LENGTH:
+                        continue
+                    vector = extract_segment_embedding(seg, svc)
+                    if not vector:
+                        continue
+                    try:
+                        conn_bg = get_connection()
+                        conn_bg.execute(
+                            "UPDATE speaker_segments SET segment_vector = ? WHERE id = ?",
+                            (json.dumps(vector), seg_id)
+                        )
+                        conn_bg.commit()
+                        conn_bg.close()
+                        print(f"[AutoScan BG] Segment #{seg_id} ses parmak izi arka planda üretildi ve önbelleklendi.")
+                    except Exception as db_err:
+                        print(f"[AutoScan BG Warning] Segment #{seg_id} parmak izi kaydetme hatası: {db_err}")
+                print(f"[AutoScan BG] Run #{run_id}: Arka plan vektör üretimi tamamlandı.")
+
+            threading.Thread(
+                target=_generate_vectors_in_background,
+                name=f"BgVectorGen-Run{run_id}",
+                daemon=True
+            ).start()
+
             return
     except Exception as e:
         print(f"[AutoScan] Qdrant koleksiyon boyutu kontrol edilemedi, normal akışa devam ediliyor: {e}")
