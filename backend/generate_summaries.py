@@ -1,115 +1,101 @@
 import os
 import sys
+import time
 import storage
 import llm_service
 
 # Backend klasörünü path'e ekleyelim
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-def run_ai_analysis():
+ANALYSIS_TYPES = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
+
+
+def generate_analyses_for_recording(recording_id, log_prefix="AI-Analiz"):
     """
-    Veritabanındaki kayıtları tarar ve eksik olan AI özetlerini (Gemini) üretir.
-    Sadece 'completed' durumundaki kayıtlar için çalışır.
-    
-    Token Optimizasyonları:
-    - Transkript metni gönderilmeden önce temizlenir (dolgu kelimeleri, kısa segmentler çıkarılır)
-    - Ardışık aynı konuşmacının segmentleri birleştirilir (tekrar eden etiketler kaldırılır)
-    - Veritabanında zaten mevcut olan analizler atlanır (mükerrer çağrı koruması)
-    - Hatalı kayıtlar için self-healing mekanizması korunmuştur
-    - Her çağrının token maliyeti loglanır, oturum sonu özet rapor verilir
+    Tek bir kayıt için eksik/hatalı AI analizlerini üretir, sağlıklı olanları atlar.
+    Hem yükleme sonrası otomatik tetikleme (app.py) hem de başlangıç pipeline'ı
+    (pipeline_service.py) bu tek fonksiyonu kullanır — mantık tek yerde, tutarlı.
     """
-    print("\n--- 🤖 YAPAY ZEKA ANALİZ MOTORU BAŞLATILDI ---")
-    print("Not: Bu işlem Gemini API limitlerinizi kullanacaktır.\n")
-    
-    # 1. Tüm kayıtları al
-    recs = storage.get_all_recordings()
-    analysis_types = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
-    
-    processed_count = 0
-    skipped_count = 0
-    error_count = 0
-    
-    for r in recs:
-        recording_id = r['id']
-        # Sadece temel işlemleri bitmiş (completed) kayıtları analiz et
-        if r['status'] != 'completed':
-            continue
-            
-        print(f"\n--- 🔍 Kayıt İnceleniyor: {r['file_name']} ---")
-        
-        # Bu kayıt için tüm segmentleri topla
+    storage.update_recording_step_status(recording_id, summary_status='processing')
+
+    try:
         run_id = storage.get_latest_run_id(recording_id)
         if not run_id:
-            print(f"⚠️ {r['file_name']} için transkript bulunamadı, atlanıyor.")
-            continue
-            
+            print(f"[{log_prefix}] Kayıt #{recording_id} için run_id bulunamadı, atlanıyor.")
+            storage.update_recording_step_status(recording_id, summary_status='failed')
+            return
+
         segments = storage.get_segments_by_run(run_id)
-        
-        # --- TOKEN OPTİMİZASYONU: Temizlenmiş transkript kullan ---
         full_text = llm_service.clean_transcript_for_llm(segments)
-        
+
         if not full_text or len(full_text) < 20:
-            print(f"⚠️ {r['file_name']} için metin çok kısa veya boş, atlanıyor.")
-            continue
+            print(f"[{log_prefix}] Kayıt #{recording_id} metni çok kısa/boş, atlanıyor.")
+            storage.update_recording_step_status(recording_id, summary_status='completed')
+            return
 
-        # Token sayısını bir kez ölç, her analiz türü için tekrar ölçme
         input_tokens = llm_service.count_tokens(full_text)
-        print(f"📏 Temizlenmiş transkript: {input_tokens:,} token ({len(full_text):,} karakter)")
+        print(f"[{log_prefix}] Kayıt #{recording_id} — Temizlenmiş transkript: {input_tokens:,} token")
 
-        for a_type in analysis_types:
-            # --- MÜKERRER ÇAĞRI KORUMASI ---
+        for a_type in ANALYSIS_TYPES:
             existing = storage.get_ai_analysis(recording_id, a_type)
-            
-            # Eğer kayıt yoksa VEYA kayıt bir hata mesajı içeriyorsa (Self-healing)
-            is_error = existing and any(x in existing.lower() for x in ["hata oluştu", "quota exceeded", "limit", "bulunamadı", "token güvenlik sınırı"])
-            
-            if existing and not is_error:
-                # Sağlıklı bir analiz zaten veritabanında mevcut — API çağrısı yapılmaz
-                print(f"  ✔ {a_type} zaten veritabanında mevcut → atlandı (0 token)")
-                skipped_count += 1
+
+            if existing and not llm_service.is_analysis_error(existing):
+                print(f"[{log_prefix}] {a_type} zaten mevcut (cache) → atlandı (0 token)")
                 continue
-            
-            if is_error:
-                print(f"  🛠️ Hatalı kayıt onarılıyor: {a_type}")
+
+            if existing:
+                print(f"[{log_prefix}] {a_type} hatalı/yarım kalmış kayıt onarılıyor...")
             else:
-                print(f"  🧬 Üretiliyor: {a_type}...")
-            
+                print(f"[{log_prefix}] {a_type} üretiliyor...")
+
             try:
                 result = llm_service.analyze_transcript(full_text, a_type)
-                
-                # Gemini rate limit koruması için kısa bekleme
-                import time
-                time.sleep(2)
-                
-                # Sonuçta hata var mı kontrol et
-                is_result_error = any(x in result.lower() for x in ["hata oluştu", "quota exceeded", "limit", "bulunamadı", "token güvenlik sınırı"])
-                
-                if result and len(result) > 20 and not is_result_error:
+                if result and len(result) > 20 and not llm_service.is_analysis_error(result):
                     storage.save_ai_analysis(recording_id, a_type, result)
-                    print(f"  ✅ {a_type} başarıyla kaydedildi.")
-                    processed_count += 1
+                    print(f"[{log_prefix}] ✅ {a_type} başarıyla kaydedildi.")
                 else:
-                    print(f"  ❌ {a_type} üretilemedi (Limit veya API Hatası).")
-                    error_count += 1
+                    print(f"[{log_prefix}] ❌ {a_type} üretilemedi (API hatası veya boş sonuç).")
             except Exception as e:
-                print(f"  ❌ Gemini hatası ({a_type}): {e}")
-                error_count += 1
+                print(f"[{log_prefix}] ❌ {a_type} üretim hatası: {e}")
 
-    # --- OTURUM SONU TOKEN RAPORU ---
-    usage = llm_service.get_session_token_usage()
-    print(f"\n{'='*50}")
-    print(f"--- ✨ ANALİZ TAMAMLANDI ---")
-    print(f"  Yeni/Onarılan  : {processed_count}")
-    print(f"  Atlanan (cache) : {skipped_count}")
-    print(f"  Hatalı          : {error_count}")
-    print(f"{'='*50}")
-    print(f"📊 OTURUM TOKEN RAPORU:")
-    print(f"  Toplam API Çağrısı   : {usage['total_calls']}")
-    print(f"  Toplam Girdi Token   : {usage['total_input_tokens']:,}")
-    print(f"  Toplam Çıktı Token   : {usage['total_output_tokens']:,}")
-    print(f"  Toplam Token Kullanım: {usage['total_input_tokens'] + usage['total_output_tokens']:,}")
-    print(f"{'='*50}")
+            time.sleep(1)
+
+        usage = llm_service.get_session_token_usage()
+        print(f"[{log_prefix}] Kayıt #{recording_id} tamamlandı — "
+              f"Oturum toplam: {usage['total_input_tokens'] + usage['total_output_tokens']:,} token, "
+              f"{usage['total_calls']} çağrı")
+
+        all_ok = all(
+            storage.get_ai_analysis(recording_id, t) and not llm_service.is_analysis_error(storage.get_ai_analysis(recording_id, t))
+            for t in ANALYSIS_TYPES
+        )
+        storage.update_recording_step_status(recording_id, summary_status='completed' if all_ok else 'failed')
+
+    except Exception as e:
+        print(f"[{log_prefix}] Genel hata: {e}")
+        storage.update_recording_step_status(recording_id, summary_status='failed')
+
+
+def run_ai_analysis():
+    """
+    Veritabanındaki TÜM 'completed' kayıtları tarar ve eksik olan AI özetlerini üretir.
+    Sadece sunucu başlangıcında (pipeline_service.py) çağrılır — önceki bir oturumdan
+    eksik/yarım kalmış analizleri tamamlayan bir 'catch-up' işidir, yükleme anında
+    tetiklenen asıl otomasyon app.py'deki AIAnalysisOnUpload thread'idir.
+    """
+    print("\n--- 🤖 YAPAY ZEKA ANALİZ MOTORU (BAŞLANGIÇ TARAMASI) BAŞLATILDI ---")
+    print("Not: Bu işlem Gemini API limitlerinizi kullanacaktır.\n")
+
+    recs = storage.get_all_recordings()
+    for r in recs:
+        if r['status'] != 'completed':
+            continue
+        print(f"\n--- 🔍 Kayıt İnceleniyor: {r['file_name']} ---")
+        generate_analyses_for_recording(r['id'], log_prefix="Pipeline")
+
+    print("\n--- ✨ BAŞLANGIÇ TARAMASI TAMAMLANDI ---")
     print("Arayüzü (index.html) yenileyerek sonuçları görebilirsiniz.\n")
+
 
 if __name__ == "__main__":
     run_ai_analysis()

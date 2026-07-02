@@ -1822,7 +1822,7 @@
 
         let autoScanPollInterval = null;
         let autoScanPollCount = 0;
-        const MAX_POLL_ATTEMPTS = 24; // 24 * 2.5s = 60s max polling
+        const MAX_POLL_ATTEMPTS = 120; // 120 * 2.5s = 300s max polling (ses tanıma + 7 özet türü için yeterli süre)
 
         function stopBackgroundAutoScanPolling() {
             if (autoScanPollInterval) {
@@ -1859,6 +1859,23 @@
                 // Yerinde (flicker-free) görsel güncelleme tetikle
                 await openDetailInSplit(recordingId, true);
             }, 2500);
+        }
+
+        function renderSummaryBadge(summaryStatus) {
+            if (summaryStatus === 'processing') {
+                return `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-wand-magic-sparkles fa-spin"></i> Özetler Hazırlanıyor...</span>`;
+            }
+            return '';
+        }
+
+        function renderAiBtnStatus(resultValue, summaryStatus) {
+            if (resultValue) {
+                return '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>';
+            }
+            if (summaryStatus === 'processing') {
+                return '<i class="fas fa-circle-notch fa-spin" style="color:#f59e0b; font-size:0.65rem; margin-left:2px;"></i>';
+            }
+            return '';
         }
 
         async function openDetailInSplit(id, silent = false) {
@@ -2060,19 +2077,29 @@
                             const currentVerified = speakerBox.getAttribute('data-verified');
                             const currentAuto = speakerBox.getAttribute('data-auto');
                             const currentStatus = speakerBox.getAttribute('data-status');
-                            
+
                             const newVerified = seg.verified_person_name || '';
                             const newAuto = seg.auto_person_name || '';
                             const newStatus = seg.verification_status || '';
-                            
+
                             // Auto scan aktifken, henüz işlenmemiş segmentleri de spinner olarak göster
                             const shouldForceProcessing = globalAutoScanActive && !newVerified && !newAuto && newStatus !== 'completed' && newStatus !== 'auto_matched' && newStatus !== 'processing';
-                            
+
                             if (currentVerified !== newVerified || currentAuto !== newAuto || currentStatus !== newStatus || shouldForceProcessing) {
                                 updateSegmentDOM(seg);
                             }
                         }
                     });
+
+                    // Özetlerin arka planda üretilme durumunu da güncelle (tam yeniden çizim yapmadan)
+                    const summaryBadgeEl = document.getElementById(`summary-badge-${id}`);
+                    if (summaryBadgeEl) summaryBadgeEl.innerHTML = renderSummaryBadge(data.summary_status);
+
+                    ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"].forEach(t => {
+                        const el = document.getElementById(`ai-status-${t}-${id}`);
+                        if (el) el.innerHTML = renderAiBtnStatus(ai_results[t], data.summary_status);
+                    });
+
                     return;
                 }
 
@@ -2111,28 +2138,31 @@
 
 
                         <!-- AI ACTION BUTTONS -->
-                        <div style="display:flex; gap:8px; margin-bottom:1.5rem; animation: fadeIn 0.5s ease-out; flex-wrap: wrap;">
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1.5rem; animation: fadeIn 0.5s ease-out; flex-wrap: wrap;">
+                            <span id="summary-badge-${id}">${renderSummaryBadge(data.summary_status)}</span>
+                            <div style="display:flex; gap:8px; flex-wrap: wrap;">
                             <button class="ai-btn" onclick="runAI('summary_general', event)">
-                                <i class="fas fa-file-alt"></i> Genel Özet ${ai_results.summary_general ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-file-alt"></i> Genel Özet <span id="ai-status-summary_general-${id}">${renderAiBtnStatus(ai_results.summary_general, data.summary_status)}</span>
                             </button>
                             <button class="ai-btn" onclick="runAI('summary_topic', event)">
-                                <i class="fas fa-sitemap"></i> Konu Bazlı Özet ${ai_results.summary_topic ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-sitemap"></i> Konu Bazlı Özet <span id="ai-status-summary_topic-${id}">${renderAiBtnStatus(ai_results.summary_topic, data.summary_status)}</span>
                             </button>
                             <button class="ai-btn" onclick="runAI('risk_assessment', event)">
-                                <i class="fas fa-exclamation-triangle"></i> Risk & Önlem ${ai_results.risk_assessment ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-exclamation-triangle"></i> Risk & Önlem <span id="ai-status-risk_assessment-${id}">${renderAiBtnStatus(ai_results.risk_assessment, data.summary_status)}</span>
                             </button>
                             <button class="ai-btn" onclick="runAI('terms', event)">
-                                <i class="fas fa-book"></i> Kavramlar & Terimler ${ai_results.terms ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-book"></i> Kavramlar & Terimler <span id="ai-status-terms-${id}">${renderAiBtnStatus(ai_results.terms, data.summary_status)}</span>
                             </button>
                             <button class="ai-btn" onclick="runAI('decisions', event)">
-                                <i class="fas fa-gavel"></i> Kararlar ${ai_results.decisions ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-gavel"></i> Kararlar <span id="ai-status-decisions-${id}">${renderAiBtnStatus(ai_results.decisions, data.summary_status)}</span>
                             </button>
                             <button class="ai-btn" onclick="runAI('actions', event)">
-                                <i class="fas fa-list-check"></i> Aksiyonlar ${ai_results.actions ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-list-check"></i> Aksiyonlar <span id="ai-status-actions-${id}">${renderAiBtnStatus(ai_results.actions, data.summary_status)}</span>
                             </button>
                             <button class="ai-btn" onclick="runAI('open_questions', event)">
-                                <i class="fas fa-circle-question"></i> Açık Sorular ${ai_results.open_questions ? '<i class="fas fa-check-circle" style="color:#10b981; font-size:0.65rem; margin-left:2px;"></i>' : ''}
+                                <i class="fas fa-circle-question"></i> Açık Sorular <span id="ai-status-open_questions-${id}">${renderAiBtnStatus(ai_results.open_questions, data.summary_status)}</span>
                             </button>
+                            </div>
                         </div>
 
                         <!-- TRANSCRIPT BOX (FULL WIDTH) -->
@@ -2189,8 +2219,10 @@
                 const hasPendingAutoScan = data.segments.some(seg => !seg.verification_status || seg.verification_status === 'processing');
                 // Kayıt seviyesi: scan veya identification hâlâ processing ise polling gerekli
                 const isScanRunning = data.auto_scan_status === 'processing' || data.identification_status === 'processing';
+                // Özetler hâlâ arka planda üretiliyorsa da polling'e devam et
+                const isSummaryGenerating = data.summary_status === 'processing';
 
-                if (isIngestionRunning || hasPendingAutoScan || isAutoScanActive || isScanRunning) {
+                if (isIngestionRunning || hasPendingAutoScan || isAutoScanActive || isScanRunning || isSummaryGenerating) {
                     if (!autoScanPollInterval) {
                         startBackgroundAutoScanPolling(id);
                     }

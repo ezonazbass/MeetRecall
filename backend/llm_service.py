@@ -22,6 +22,25 @@ model = genai.GenerativeModel("gemini-flash-latest")
 # Girdi token güvenlik sınırı — bu limitin üzerindeki transkriptler reddedilir
 MAX_INPUT_TOKENS = 120_000
 
+# Kaydedilmiş bir analizin aslında başarısız/yarım kalmış bir deneme olduğunu
+# anlamak için kullanılan işaretler (analyze_transcript'in ürettiği gerçek hata
+# metinleriyle birebir eşleşir — genel kelimeler kullanılmaz ki normal özet
+# içeriği (örn. "kredi limiti") yanlışlıkla hata sanılmasın).
+ANALYSIS_ERROR_MARKERS = [
+    "yapay zeka analizi sırasında bir hata oluştu",
+    "token güvenlik sınırı aşıldı",
+    "analiz edilecek metin bulunamadı",
+    "quota exceeded",
+]
+
+
+def is_analysis_error(text):
+    """Kaydedilmiş bir analiz metninin aslında hata/yarım kalmış deneme olup olmadığını kontrol eder."""
+    if not text:
+        return True
+    lowered = text.lower()
+    return any(marker in lowered for marker in ANALYSIS_ERROR_MARKERS)
+
 # Toplam token bütçesi takibi (uygulama oturumu boyunca)
 _session_token_usage = {
     "total_input_tokens": 0,

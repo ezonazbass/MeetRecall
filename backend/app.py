@@ -214,79 +214,17 @@ async def upload_diarization(audio_file: UploadFile = File(...), json_file: Uplo
             except Exception as scan_err:
                 print(f"Otomatik eslestirme tetiklenirken uyari: {scan_err}")
 
-            # ARKA PLANDA OTOMATİK AI ANALİZİ (Token Optimize Edilmiş)
-            def _generate_ai_analyses_optimized(rec_id):
-                storage.update_recording_step_status(rec_id, summary_status='processing')
-                try:
-                    import time
-                    import llm_service
-
-                    _run_id = storage.get_latest_run_id(rec_id)
-                    if not _run_id:
-                        print(f"[AI-AutoGen] Kayit #{rec_id} icin run_id bulunamadi, atlaniyor.")
-                        storage.update_recording_step_status(rec_id, summary_status='failed')
-                        return
-
-                    _segments = storage.get_segments_by_run(_run_id)
-
-                    _full_text = llm_service.clean_transcript_for_llm(_segments)
-
-                    if not _full_text or len(_full_text) < 20:
-                        print(f"[AI-AutoGen] Kayit #{rec_id} metni cok kisa, atlaniyor.")
-                        storage.update_recording_step_status(rec_id, summary_status='completed')
-                        return
-
-                    _input_tokens = llm_service.count_tokens(_full_text)
-                    print(f"[AI-AutoGen] Kayit #{rec_id} — Temizlenmis transkript: {_input_tokens:,} token")
-
-                    _types = ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]
-                    for _atype in _types:
-                        existing = storage.get_ai_analysis(rec_id, _atype)
-                        if existing:
-                            is_error = any(x in existing.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"])
-                            if not is_error:
-                                print(f"[AI-AutoGen] {_atype} zaten mevcut (cache) → 0 token harcanarak atlandi.")
-                                continue
-                            else:
-                                print(f"[AI-AutoGen] {_atype} hatali kayit onariliyor...")
-
-                        print(f"[AI-AutoGen] Kayit #{rec_id} icin '{_atype}' uretiliyor...")
-                        try:
-                            result = llm_service.analyze_transcript(_full_text, _atype)
-
-                            is_result_error = any(x in result.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"])
-                            if result and len(result) > 20 and not is_result_error:
-                                storage.save_ai_analysis(rec_id, _atype, result)
-                                print(f"[AI-AutoGen] ✅ {_atype} basariyla kaydedildi.")
-                            else:
-                                print(f"[AI-AutoGen] ❌ {_atype} uretilemedi (API hatasi veya bos sonuc).")
-                        except Exception as llm_err:
-                            print(f"[AI-AutoGen] ❌ {_atype} uretim hatasi: {llm_err}")
-
-                        time.sleep(1)
-
-                    usage = llm_service.get_session_token_usage()
-                    print(f"[AI-AutoGen] Kayit #{rec_id} tamamlandi — "
-                          f"Oturum toplam: {usage['total_input_tokens'] + usage['total_output_tokens']:,} token, "
-                          f"{usage['total_calls']} cagri")
-
-                    all_exist = True
-                    for _atype in _types:
-                        existing = storage.get_ai_analysis(rec_id, _atype)
-                        if not existing or any(x in existing.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"]):
-                            all_exist = False
-                            break
-
-                    if all_exist:
-                        storage.update_recording_step_status(rec_id, summary_status='completed')
-                    else:
-                        storage.update_recording_step_status(rec_id, summary_status='failed')
-                except Exception as gen_err:
-                    print(f"[AI-AutoGen] Genel hata: {gen_err}")
-                    storage.update_recording_step_status(rec_id, summary_status='failed')
-
+            # ARKA PLANDA OTOMATİK AI ANALİZİ — tek ortak fonksiyon (generate_summaries.py)
+            # kullanılır, aynı mantık pipeline_service.py'deki başlangıç taramasıyla paylaşılır.
             try:
-                threading.Thread(target=_generate_ai_analyses_optimized, args=(recording_id,), name="AIAnalysisOnUpload", daemon=True).start()
+                import generate_summaries
+                threading.Thread(
+                    target=generate_summaries.generate_analyses_for_recording,
+                    args=(recording_id,),
+                    kwargs={"log_prefix": "AI-AutoGen"},
+                    name="AIAnalysisOnUpload",
+                    daemon=True
+                ).start()
             except Exception as ai_err:
                 print(f"AI analiz thread'i baslatilirken uyari: {ai_err}")
 
@@ -403,8 +341,11 @@ async def analyze_recording(recording_id: int, type: str = "summary_general"):
     analysis_type = type
 
     # 1. Önce veritabanında bu analiz var mı diye bak (Caching — 0 token harcanır)
+    # Not: kayıt hatalı/yarım kalmış bir denemeyse (is_analysis_error) cache sayılmaz,
+    # aksi halde kullanıcı butona tıklayınca eski hata mesajını "sonuç" diye görürdü.
+    import llm_service
     existing_result = storage.get_ai_analysis(recording_id, analysis_type)
-    if existing_result:
+    if existing_result and not llm_service.is_analysis_error(existing_result):
         return {"status": "success", "result": existing_result, "cached": True}
 
     # 2. Kaydı bul
@@ -420,24 +361,21 @@ async def analyze_recording(recording_id: int, type: str = "summary_general"):
     segments = storage.get_segments_by_run(run_id)
 
     # 4. TOKEN OPTİMİZASYONU: Transkripti temizleyerek gönder
-    import llm_service
     full_text = llm_service.clean_transcript_for_llm(segments)
 
     # 5. Gemini'ye gönder (token limitleri llm_service tarafından uygulanır)
     result = llm_service.analyze_transcript(full_text, analysis_type)
 
     # 6. Sonucu veritabanına kaydet (hata mesajlarını kaydetme)
-    is_error = any(x in result.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"])
-    if result and len(result) > 20 and not is_error:
+    if result and len(result) > 20 and not llm_service.is_analysis_error(result):
         storage.save_ai_analysis(recording_id, analysis_type, result)
 
         try:
-            all_exist = True
-            for _atype in ["summary_general", "summary_topic", "risk_assessment", "terms", "decisions", "actions", "open_questions"]:
-                existing = storage.get_ai_analysis(recording_id, _atype)
-                if not existing or any(x in existing.lower() for x in ["hata oluştu", "quota exceeded", "token güvenlik sınırı"]):
-                    all_exist = False
-                    break
+            from generate_summaries import ANALYSIS_TYPES
+            all_exist = all(
+                storage.get_ai_analysis(recording_id, _atype) and not llm_service.is_analysis_error(storage.get_ai_analysis(recording_id, _atype))
+                for _atype in ANALYSIS_TYPES
+            )
             if all_exist:
                 storage.update_recording_step_status(recording_id, summary_status='completed')
         except Exception as st_err:
