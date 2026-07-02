@@ -1,7 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-import os, uuid, json, threading, time
+import os, uuid, json, threading, time, asyncio
 from pathlib import Path
 
 # Modülleri içe aktarıyoruz
@@ -364,7 +364,10 @@ async def analyze_recording(recording_id: int, type: str = "summary_general"):
     full_text = llm_service.clean_transcript_for_llm(segments)
 
     # 5. Gemini'ye gönder (token limitleri llm_service tarafından uygulanır)
-    result = llm_service.analyze_transcript(full_text, analysis_type)
+    # NOT: Bu çağrı senkron/bloklayan bir ağ isteği — ayrı bir thread'e almazsak
+    # (asyncio.to_thread) tüm sunucu (diğer kayıtların istekleri dahil) bu cevap
+    # dönene kadar donar. Farklı kayıtların özetleri birbirini bu yüzden bekletiyordu.
+    result = await asyncio.to_thread(llm_service.analyze_transcript, full_text, analysis_type)
 
     # 6. Sonucu veritabanına kaydet (hata mesajlarını kaydetme)
     if result and len(result) > 20 and not llm_service.is_analysis_error(result):
@@ -818,7 +821,8 @@ async def chat_with_recording(recording_id: int, payload: dict):
     import llm_service
     full_text = llm_service.clean_transcript_for_llm(segments)
 
-    answer = llm_service.ask_question_about_transcript(full_text, question)
+    # NOT: analyze_recording'deki ile aynı sebepten, Gemini çağrısı ayrı thread'e alınıyor.
+    answer = await asyncio.to_thread(llm_service.ask_question_about_transcript, full_text, question)
 
     return {"answer": answer}
 
