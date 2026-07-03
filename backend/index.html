@@ -890,38 +890,74 @@
             }
         }
 
+        const CHAT_USER_STYLE = "background:var(--primary); color:var(--bg-dark); padding:0.8rem 1.2rem; border-radius:18px 18px 4px 18px; font-size:0.85rem; max-width:85%; align-self:flex-end; font-weight:600; line-height:1.5;";
+        const CHAT_BOT_STYLE = "background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.8); padding:0.8rem 1.2rem; border-radius:18px 18px 18px 4px; font-size:0.85rem; max-width:85%; line-height:1.5;";
+        const CHAT_BOT_NOTFOUND_STYLE = "background:rgba(245,158,11,0.12); border:1px dashed rgba(245,158,11,0.5); color:#fbbf24; padding:0.8rem 1.2rem; border-radius:18px 18px 18px 4px; font-size:0.85rem; max-width:85%; line-height:1.5;";
+
+        function appendChatBubble(container, role, html, notFound = false) {
+            const el = document.createElement('div');
+            if (role === 'user') {
+                el.style.cssText = CHAT_USER_STYLE;
+                el.innerText = html;
+            } else {
+                el.style.cssText = notFound ? CHAT_BOT_NOTFOUND_STYLE : CHAT_BOT_STYLE;
+                el.innerHTML = html;
+            }
+            container.appendChild(el);
+            return el;
+        }
+
+        // recording-detail her yenilendiğinde (ör. arka plan polling'i) chat penceresi
+        // DOM'dan sıfırdan basılıyor — bu fonksiyon, hafızadaki geçmişi tekrar çizerek
+        // konuşmanın gözden kaybolmasını önler.
+        function renderChatMessagesFromHistory(id) {
+            const container = document.getElementById('chatMessages');
+            const history = chatHistories[id];
+            if (!container || !history || history.length === 0) return;
+
+            container.innerHTML = '';
+            history.forEach(turn => {
+                const html = turn.role === 'user' ? turn.text : marked.parse(turn.text);
+                appendChatBubble(container, turn.role, html, !!turn.notFound);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
         async function sendChatMessage(recordingId) {
             const input = document.getElementById('chatInput');
             const container = document.getElementById('chatMessages');
             const question = input.value.trim();
             if (!question) return;
 
-            // 1. Kullanıcı mesajını ekle
-            const userMsg = document.createElement('div');
-            userMsg.style = "background:var(--primary); color:var(--bg-dark); padding:0.8rem 1.2rem; border-radius:18px 18px 4px 18px; font-size:0.85rem; max-width:85%; align-self:flex-end; font-weight:600; line-height:1.5;";
-            userMsg.innerText = question;
-            container.appendChild(userMsg);
-            
+            if (!chatHistories[recordingId]) chatHistories[recordingId] = [];
+
+            // 1. Kullanıcı mesajını ekle (hem ekrana hem hafızaya)
+            appendChatBubble(container, 'user', question);
+            chatHistories[recordingId].push({ role: 'user', text: question });
+
             input.value = '';
             container.scrollTop = container.scrollHeight;
 
             // 2. Yükleniyor baloncuğu
-            const botMsg = document.createElement('div');
-            botMsg.style = "background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.8); padding:0.8rem 1.2rem; border-radius:18px 18px 18px 4px; font-size:0.85rem; max-width:85%; line-height:1.5;";
-            botMsg.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Düşünüyorum...';
-            container.appendChild(botMsg);
+            const botMsg = appendChatBubble(container, 'assistant', '<i class="fas fa-circle-notch fa-spin"></i> Düşünüyorum...');
             container.scrollTop = container.scrollHeight;
 
             try {
+                // Şu anki soru hariç önceki turları gönder (backend zaten son N turu kendi sınırlıyor)
+                const historyToSend = chatHistories[recordingId].slice(0, -1);
                 const response = await fetch(`${API}/chat/${recordingId}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question: question })
+                    body: JSON.stringify({ question: question, history: historyToSend })
                 });
                 const data = await response.json();
-                
+
                 if (data.answer) {
                     botMsg.innerHTML = marked.parse(data.answer);
+                    if (data.not_found) {
+                        botMsg.style.cssText = CHAT_BOT_NOTFOUND_STYLE;
+                    }
+                    chatHistories[recordingId].push({ role: 'assistant', text: data.answer, notFound: !!data.not_found });
                 } else {
                     botMsg.innerText = "Bir sorun oluştu: " + (data.message || "Bilinmeyen hata");
                 }
@@ -1250,6 +1286,10 @@
         let currentRecordingId = null;
         let currentAiResults = {};
         let globalPersons = [];
+        // Kayıt ID'sine göre chat geçmişi — recording-detail her yenilendiğinde (ör. arka
+        // plan polling'i) chat penceresi de DOM'dan sıfırdan basıldığı için, mesajlar bu
+        // objeden tekrar çizilerek kaybolmaları önleniyor.
+        let chatHistories = {};
 
         // --- YERİNDE KONUŞMACI TANIMLAMA (IN-PLACE) ---
         function showInPlaceEnroll(segmentId, currentLabel) {
@@ -2346,6 +2386,11 @@
 
                     </div>
                 `;
+
+                // Chat penceresi az önce DOM'a sıfırdan basıldı (varsayılan karşılama
+                // mesajıyla) — bu kayıt için hafızada birikmiş bir geçmiş varsa üzerine yaz.
+                renderChatMessagesFromHistory(id);
+
                 // Segment seviyesi: null veya processing varsa polling gerekli
                 const hasPendingAutoScan = data.segments.some(seg => !seg.verification_status || seg.verification_status === 'processing');
                 // Kayıt seviyesi: scan veya identification hâlâ processing ise polling gerekli

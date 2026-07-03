@@ -808,6 +808,9 @@ async def chat_with_recording(recording_id: int, payload: dict):
     if not question:
         raise HTTPException(status_code=400, detail="Soru boş olamaz.")
 
+    # Önceki tur(lar) — takip sorularında bağlam korunsun diye arayüzden gönderiliyor.
+    history = payload.get("history")
+
     recording = storage.get_recording(recording_id)
     if not recording:
         raise HTTPException(status_code=404, detail="Kayıt bulunamadı.")
@@ -822,9 +825,11 @@ async def chat_with_recording(recording_id: int, payload: dict):
     full_text = llm_service.clean_transcript_for_llm(segments)
 
     # NOT: analyze_recording'deki ile aynı sebepten, Gemini çağrısı ayrı thread'e alınıyor.
-    answer = await asyncio.to_thread(llm_service.ask_question_about_transcript, full_text, question)
+    answer = await asyncio.to_thread(llm_service.ask_question_about_transcript, full_text, question, history)
 
-    return {"answer": answer}
+    not_found = llm_service.NOT_FOUND_MARKER in answer
+
+    return {"answer": answer, "not_found": not_found}
 
 # ----------------------------
 # UNIDENTIFIED SEGMENTS ENDPOINT

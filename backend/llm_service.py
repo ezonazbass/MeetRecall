@@ -213,13 +213,29 @@ TRANSKRİPT:
         return f"Yapay zeka analizi sırasında bir hata oluştu: {str(e)}"
 
 
-def ask_question_about_transcript(transcript, question):
+# Model, transkriptte cevap bulunamadığında BİREBİR bu cümleyi yazıyor — arayüz
+# bu sabit ifadeyi arayarak "bulunamadı" durumunu normal cevaptan ayırt edip
+# farklı (uyarı) stilde gösterebilsin diye (is_analysis_error'daki marker mantığıyla aynı yaklaşım).
+NOT_FOUND_MARKER = "Bu bilgi toplantı kaydında bulunmuyor."
+
+# Çoklu tur hafızasında token israfını sınırlamak için en fazla bu kadar önceki
+# tur (kullanıcı+asistan mesajı) prompt'a dahil edilir.
+MAX_HISTORY_TURNS = 6
+
+
+def ask_question_about_transcript(transcript, question, history=None):
     """
     Kullanıcının transkript hakkındaki sorularını Gemini kullanarak yanıtlar.
-    
+
     Token Optimizasyonları:
     1. Soru-cevap için daha düşük çıktı token limiti (600)
     2. Girdi boyutu kontrolü
+
+    Args:
+        transcript: Temizlenmiş toplantı transkripti
+        question: Kullanıcının son sorusu
+        history: Önceki tur(lar)ı içeren liste — [{"role": "user"|"assistant", "text": "..."}]
+            Takip sorularında ("peki ya bu konuda?") bağlamın korunması için kullanılır.
     """
     if not transcript or not question:
         return "Bağlam veya soru eksik."
@@ -230,15 +246,28 @@ def ask_question_about_transcript(transcript, question):
         return (f"⚠️ Transkript çok uzun ({input_token_count:,} token). "
                 f"Soru-cevap için maksimum {MAX_INPUT_TOKENS:,} token desteklenmektedir.")
 
-    prompt = f"""Sen bir toplantı asistanısın. Aşağıda bir konuşma/toplantı transkripti yer alıyor. 
-Bu transkripti temel alarak kullanıcının sorusunu kısa ve net biçimde yanıtla. 
-Sadece verilen metne sadık kal, eğer metinde bilgi yoksa bunu belirt.
+    history_block = ""
+    if history:
+        recent_history = history[-MAX_HISTORY_TURNS:]
+        history_lines = [
+            f"{'Kullanıcı' if turn.get('role') == 'user' else 'Asistan'}: {turn.get('text', '')}"
+            for turn in recent_history if turn.get('text')
+        ]
+        if history_lines:
+            history_block = "ÖNCEKİ KONUŞMA (bağlam için):\n" + "\n".join(history_lines) + "\n\n"
+
+    prompt = f"""Sen bir toplantı asistanısın. Aşağıda bir konuşma/toplantı transkripti yer alıyor.
+Bu transkripti temel alarak kullanıcının sorusunu kısa ve net biçimde yanıtla.
+Sadece verilen metne sadık kal. Eğer transkriptte bu soruyla ilgili hiçbir bilgi yoksa,
+başka hiçbir şey eklemeden SADECE şu cümleyi aynen yaz: "{NOT_FOUND_MARKER}"
+Kullanıcı önceki sorulara atıfta bulunuyorsa (ör. "peki ya", "bu konuda başka"), aşağıdaki
+önceki konuşmayı bağlam olarak kullan.
 Gereksiz uzatma yapma, doğrudan cevap ver.
 
 TRANSKRİPT:
 {transcript}
 
-SORU:
+{history_block}SORU:
 {question}"""
 
     generation_config = genai.GenerationConfig(
