@@ -22,25 +22,6 @@ model = genai.GenerativeModel("gemini-flash-latest")
 # Girdi token güvenlik sınırı — bu limitin üzerindeki transkriptler reddedilir
 MAX_INPUT_TOKENS = 120_000
 
-# Kaydedilmiş bir analizin aslında başarısız/yarım kalmış bir deneme olduğunu
-# anlamak için kullanılan işaretler (analyze_transcript'in ürettiği gerçek hata
-# metinleriyle birebir eşleşir — genel kelimeler kullanılmaz ki normal özet
-# içeriği (örn. "kredi limiti") yanlışlıkla hata sanılmasın).
-ANALYSIS_ERROR_MARKERS = [
-    "yapay zeka analizi sırasında bir hata oluştu",
-    "token güvenlik sınırı aşıldı",
-    "analiz edilecek metin bulunamadı",
-    "quota exceeded",
-]
-
-
-def is_analysis_error(text):
-    """Kaydedilmiş bir analiz metninin aslında hata/yarım kalmış deneme olup olmadığını kontrol eder."""
-    if not text:
-        return True
-    lowered = text.lower()
-    return any(marker in lowered for marker in ANALYSIS_ERROR_MARKERS)
-
 # Toplam token bütçesi takibi (uygulama oturumu boyunca)
 _session_token_usage = {
     "total_input_tokens": 0,
@@ -213,29 +194,13 @@ TRANSKRİPT:
         return f"Yapay zeka analizi sırasında bir hata oluştu: {str(e)}"
 
 
-# Model, transkriptte cevap bulunamadığında BİREBİR bu cümleyi yazıyor — arayüz
-# bu sabit ifadeyi arayarak "bulunamadı" durumunu normal cevaptan ayırt edip
-# farklı (uyarı) stilde gösterebilsin diye (is_analysis_error'daki marker mantığıyla aynı yaklaşım).
-NOT_FOUND_MARKER = "Bu bilgi toplantı kaydında bulunmuyor."
-
-# Çoklu tur hafızasında token israfını sınırlamak için en fazla bu kadar önceki
-# tur (kullanıcı+asistan mesajı) prompt'a dahil edilir.
-MAX_HISTORY_TURNS = 6
-
-
-def ask_question_about_transcript(transcript, question, history=None):
+def ask_question_about_transcript(transcript, question):
     """
     Kullanıcının transkript hakkındaki sorularını Gemini kullanarak yanıtlar.
-
+    
     Token Optimizasyonları:
     1. Soru-cevap için daha düşük çıktı token limiti (600)
     2. Girdi boyutu kontrolü
-
-    Args:
-        transcript: Temizlenmiş toplantı transkripti
-        question: Kullanıcının son sorusu
-        history: Önceki tur(lar)ı içeren liste — [{"role": "user"|"assistant", "text": "..."}]
-            Takip sorularında ("peki ya bu konuda?") bağlamın korunması için kullanılır.
     """
     if not transcript or not question:
         return "Bağlam veya soru eksik."
@@ -246,28 +211,15 @@ def ask_question_about_transcript(transcript, question, history=None):
         return (f"⚠️ Transkript çok uzun ({input_token_count:,} token). "
                 f"Soru-cevap için maksimum {MAX_INPUT_TOKENS:,} token desteklenmektedir.")
 
-    history_block = ""
-    if history:
-        recent_history = history[-MAX_HISTORY_TURNS:]
-        history_lines = [
-            f"{'Kullanıcı' if turn.get('role') == 'user' else 'Asistan'}: {turn.get('text', '')}"
-            for turn in recent_history if turn.get('text')
-        ]
-        if history_lines:
-            history_block = "ÖNCEKİ KONUŞMA (bağlam için):\n" + "\n".join(history_lines) + "\n\n"
-
-    prompt = f"""Sen bir toplantı asistanısın. Aşağıda bir konuşma/toplantı transkripti yer alıyor.
-Bu transkripti temel alarak kullanıcının sorusunu kısa ve net biçimde yanıtla.
-Sadece verilen metne sadık kal. Eğer transkriptte bu soruyla ilgili hiçbir bilgi yoksa,
-başka hiçbir şey eklemeden SADECE şu cümleyi aynen yaz: "{NOT_FOUND_MARKER}"
-Kullanıcı önceki sorulara atıfta bulunuyorsa (ör. "peki ya", "bu konuda başka"), aşağıdaki
-önceki konuşmayı bağlam olarak kullan.
+    prompt = f"""Sen bir toplantı asistanısın. Aşağıda bir konuşma/toplantı transkripti yer alıyor. 
+Bu transkripti temel alarak kullanıcının sorusunu kısa ve net biçimde yanıtla. 
+Sadece verilen metne sadık kal, eğer metinde bilgi yoksa bunu belirt.
 Gereksiz uzatma yapma, doğrudan cevap ver.
 
 TRANSKRİPT:
 {transcript}
 
-{history_block}SORU:
+SORU:
 {question}"""
 
     generation_config = genai.GenerationConfig(
@@ -293,3 +245,4 @@ TRANSKRİPT:
         return response.text
     except Exception as e:
         return f"Sohbet hatası: {str(e)}"
+
