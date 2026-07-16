@@ -17,9 +17,15 @@ data/raw/*
 data/processed/*
 data/models/*
 data/vector_db/*
+backend/data/
 !data/audio/.gitkeep
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Audio files (test/sample recordings)
+*.mp3
+*.wav
+*.m4a
 
 # IDEs
 .vscode/
