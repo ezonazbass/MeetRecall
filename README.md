@@ -1,4 +1,4 @@
-# 🎙️ Meeting Analyzer
+# 🎙️ MeetRecall
 
 AI-powered meeting transcription and analysis system. Upload a meeting recording — the system transcribes it, separates and identifies the speakers, and generates structured AI analyses (summaries, decisions, action items, risks). A built-in chatbot answers follow-up questions about the meeting.
 
