@@ -31,6 +31,8 @@ def init_db():
             summary_status TEXT DEFAULT 'pending',
             auto_scan_status TEXT DEFAULT 'pending',
             audio_hash TEXT,
+            video_path TEXT,
+            workspace_id INTEGER,
             created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
         )
     """)
@@ -123,6 +125,47 @@ def init_db():
         )
     """)
 
+    # 7. Segment Translations (Çeviri önbelleği — dil bazında 0 tekrar istek)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS segment_translations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            segment_id INTEGER NOT NULL,
+            target_lang TEXT NOT NULL,
+            translated_text TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+            UNIQUE(segment_id, target_lang),
+            FOREIGN KEY (segment_id) REFERENCES speaker_segments (id) ON DELETE CASCADE
+        )
+    """)
+
+    # 8. Workspaces / Departman Ortamları (Kurum içi çoklu departman yapısı)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS workspaces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            code TEXT NOT NULL UNIQUE,
+            source_type TEXT NOT NULL DEFAULT 'manual',
+            watch_folder_path TEXT,
+            ai_mode TEXT NOT NULL DEFAULT 'local',
+            default_language TEXT NOT NULL DEFAULT 'tr',
+            allow_export INTEGER NOT NULL DEFAULT 1,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+        )
+    """)
+
+    # 9. Workspace Members (Yetkili Kullanıcılar ve Roller: admin / member)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS workspace_members (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            workspace_id INTEGER NOT NULL,
+            full_name TEXT NOT NULL,
+            email TEXT,
+            role TEXT NOT NULL DEFAULT 'member',
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+            FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE
+        )
+    """)
+
     conn.commit()
 
     # --- MIGRATION: Eksik sütunları mevcut tablolara ekle ---
@@ -135,6 +178,8 @@ def init_db():
         "auto_scan_status":      "ALTER TABLE recordings ADD COLUMN auto_scan_status TEXT DEFAULT 'pending'",
         "audio_hash":            "ALTER TABLE recordings ADD COLUMN audio_hash TEXT",
         "error_message":         "ALTER TABLE recordings ADD COLUMN error_message TEXT",
+        "video_path":            "ALTER TABLE recordings ADD COLUMN video_path TEXT",
+        "workspace_id":          "ALTER TABLE recordings ADD COLUMN workspace_id INTEGER",
     }
     for col, sql in migrations.items():
         if col not in existing_cols:

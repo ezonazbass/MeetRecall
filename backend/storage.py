@@ -2,25 +2,42 @@ from db import get_connection
 
 # --- RECORDINGS (KAYITLAR) İŞLEMLERİ ---
 
-def add_recording(file_name, file_path, duration_seconds=None, status="uploaded", audio_hash=None):
+def add_recording(file_name, file_path, duration_seconds=None, status="uploaded", audio_hash=None, video_path=None, workspace_id=None):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
-        INSERT INTO recordings (file_name, file_path, duration_seconds, status, audio_hash)
-        VALUES (?, ?, ?, ?, ?)
-    """, (file_name, file_path, duration_seconds, status, audio_hash))
+        INSERT INTO recordings (file_name, file_path, duration_seconds, status, audio_hash, video_path, workspace_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (file_name, file_path, duration_seconds, status, audio_hash, video_path, workspace_id))
     rec_id = cur.lastrowid
     conn.commit()
     conn.close()
     return rec_id
 
-def get_recording_by_hash(audio_hash):
-    """SHA-256 hash değerine göre tekrar eden ses yüklemelerini önler."""
+
+def update_recording_video_path(recording_id, video_path):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("UPDATE recordings SET video_path = ? WHERE id = ?", (video_path, recording_id))
+    conn.commit()
+    conn.close()
+
+def get_recording_by_hash(audio_hash, workspace_id=None):
+    """SHA-256 hash değerine göre (departman bazlı) tekrar eden ses yüklemelerini önler."""
     if not audio_hash:
         return None
     conn = get_connection()
     cur = conn.cursor()
-    row = cur.execute("SELECT * FROM recordings WHERE audio_hash = ?", (audio_hash,)).fetchone()
+    if workspace_id is not None:
+        row = cur.execute(
+            "SELECT * FROM recordings WHERE audio_hash = ? AND workspace_id = ?",
+            (audio_hash, workspace_id),
+        ).fetchone()
+    else:
+        row = cur.execute(
+            "SELECT * FROM recordings WHERE audio_hash = ? AND workspace_id IS NULL",
+            (audio_hash,),
+        ).fetchone()
     conn.close()
     return dict(row) if row else None
 
@@ -69,10 +86,16 @@ def get_recording(recording_id):
     conn.close()
     return dict(row) if row else None
 
-def get_all_recordings():
+def get_all_recordings(workspace_id=None):
     conn = get_connection()
     cur = conn.cursor()
-    rows = cur.execute("SELECT * FROM recordings ORDER BY created_at DESC").fetchall()
+    if workspace_id is not None:
+        rows = cur.execute(
+            "SELECT * FROM recordings WHERE workspace_id = ? ORDER BY created_at DESC",
+            (workspace_id,),
+        ).fetchall()
+    else:
+        rows = cur.execute("SELECT * FROM recordings ORDER BY created_at DESC").fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
@@ -91,13 +114,14 @@ def delete_recording(recording_id, force_delete_qdrant=False):
     cur = conn.cursor()
     
     # 1. Silinecek kaydın dosya yollarını öğrenmek için bilgileri çek
-    row = cur.execute("SELECT file_name, file_path FROM recordings WHERE id = ?", (recording_id,)).fetchone()
+    row = cur.execute("SELECT file_name, file_path, video_path FROM recordings WHERE id = ?", (recording_id,)).fetchone()
     if not row:
         conn.close()
         return False, "Kayıt bulunamadı."
         
     file_name = row['file_name']
     file_path = row['file_path']
+    video_path = row['video_path']
     
     # 2. SQLite veritabanından kaydı sil (diarization_runs, ai_analysis, speaker_segments tabloları otomatik silinir/cascade)
     cur.execute("DELETE FROM recordings WHERE id = ?", (recording_id,))
@@ -152,6 +176,25 @@ def delete_recording(recording_id, force_delete_qdrant=False):
                                 time.sleep(0.3)
         except Exception as e:
             print(f"[DELETE ERROR] Transkript JSON temizlenirken hata: {e}")
+
+    # 3b. Varsa video dosyasını diskten temizle (başka kayıt referans etmiyorsa)
+    if video_path:
+        conn = get_connection()
+        other_video_row = conn.execute("SELECT COUNT(*) FROM recordings WHERE video_path = ?", (video_path,)).fetchone()
+        other_video_uses = other_video_row[0] if other_video_row else 0
+        conn.close()
+
+        if other_video_uses == 0:
+            import time
+            for attempt in range(5):
+                try:
+                    if os.path.exists(video_path):
+                        os.remove(video_path)
+                        print(f"[DELETE] Video dosyası diskten silindi (Deneme {attempt+1}): {video_path}")
+                        break
+                except Exception as v_err:
+                    print(f"[DELETE WARNING] Video silinirken kilit engeli (Deneme {attempt+1}): {v_err}")
+                    time.sleep(0.5)
             
     # 4. Qdrant referanslarını temizleme kontrolü (Akıllı Yeniden Yükleme Kontrolü)
     if force_delete_qdrant:
@@ -605,3 +648,211 @@ def delete_person(person_id):
         return False, str(db_err)
     finally:
         conn.close()
+
+
+# --- SEGMENT TRANSLATIONS (ÇEVİRİ ÖNBELLEĞİ) ---
+
+def get_translations_by_run(run_id, target_lang):
+    """Belirli bir diarization run ve hedef dil için önbellekteki çevirileri {segment_id: text} olarak döner."""
+    conn = get_connection()
+    cur = conn.cursor()
+    rows = cur.execute("""
+        SELECT t.segment_id, t.translated_text
+        FROM segment_translations t
+        JOIN speaker_segments s ON s.id = t.segment_id
+        WHERE s.diarization_run_id = ? AND t.target_lang = ?
+    """, (run_id, target_lang)).fetchall()
+    conn.close()
+    return {row['segment_id']: row['translated_text'] for row in rows}
+
+
+def save_segment_translations(translations, target_lang):
+    """[(segment_id, translated_text), ...] listesini veritabanına toplu kaydeder/günceller."""
+    if not translations:
+        return
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.executemany("""
+        INSERT INTO segment_translations (segment_id, target_lang, translated_text)
+        VALUES (?, ?, ?)
+        ON CONFLICT(segment_id, target_lang) DO UPDATE SET
+            translated_text = excluded.translated_text,
+            created_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+    """, [(seg_id, target_lang, text) for seg_id, text in translations])
+    conn.commit()
+    conn.close()
+
+
+def get_available_translation_langs(run_id):
+    """Bir diarization run için daha önce çevrilmiş (cache'te hazır) dil kodlarını döner."""
+    conn = get_connection()
+    cur = conn.cursor()
+    rows = cur.execute("""
+        SELECT DISTINCT t.target_lang
+        FROM segment_translations t
+        JOIN speaker_segments s ON s.id = t.segment_id
+        WHERE s.diarization_run_id = ?
+        ORDER BY t.target_lang
+    """, (run_id,)).fetchall()
+    conn.close()
+    return [row['target_lang'] for row in rows]
+
+
+# --- WORKSPACES / KURUMSAL DEPARTMAN ORTAMLARI ---
+
+def _hydrate_workspace(cur, row):
+    ws = dict(row)
+    ws["allow_export"] = bool(ws.get("allow_export", 1))
+    members = cur.execute("""
+        SELECT id, full_name, email, role, created_at
+        FROM workspace_members
+        WHERE workspace_id = ?
+        ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, full_name ASC
+    """, (ws["id"],)).fetchall()
+    ws["members"] = [dict(m) for m in members]
+    rec_cnt_row = cur.execute(
+        "SELECT COUNT(*) as cnt FROM recordings WHERE workspace_id = ?",
+        (ws["id"],),
+    ).fetchone()
+    ws["recording_count"] = rec_cnt_row["cnt"] if rec_cnt_row else 0
+    return ws
+
+
+def get_all_workspaces():
+    conn = get_connection()
+    cur = conn.cursor()
+    rows = cur.execute("SELECT * FROM workspaces ORDER BY created_at DESC, id DESC").fetchall()
+    result = [_hydrate_workspace(cur, r) for r in rows]
+    conn.close()
+    return result
+
+
+def get_workspace(workspace_id):
+    conn = get_connection()
+    cur = conn.cursor()
+    row = cur.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
+    if not row:
+        conn.close()
+        return None
+    ws = _hydrate_workspace(cur, row)
+    conn.close()
+    return ws
+
+
+def create_workspace(
+    name,
+    code,
+    source_type="manual",
+    watch_folder_path=None,
+    ai_mode="local",
+    default_language="tr",
+    allow_export=True,
+    members=None,
+):
+    conn = get_connection()
+    conn.execute("PRAGMA foreign_keys = ON;")
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            INSERT INTO workspaces (
+                name, code, source_type, watch_folder_path,
+                ai_mode, default_language, allow_export
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            name,
+            code,
+            source_type,
+            watch_folder_path if source_type == "auto_folder" else None,
+            ai_mode,
+            default_language,
+            1 if allow_export else 0,
+        ))
+        ws_id = cur.lastrowid
+
+        for m in (members or []):
+            full_name = (m.get("full_name") or "").strip()
+            if not full_name:
+                continue
+            email = (m.get("email") or "").strip() or None
+            role = m.get("role") if m.get("role") in ("admin", "member") else "member"
+            cur.execute("""
+                INSERT INTO workspace_members (workspace_id, full_name, email, role)
+                VALUES (?, ?, ?, ?)
+            """, (ws_id, full_name, email, role))
+
+        conn.commit()
+        ws = _hydrate_workspace(cur, cur.execute("SELECT * FROM workspaces WHERE id = ?", (ws_id,)).fetchone())
+        return ws
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def update_workspace(
+    workspace_id,
+    name,
+    code,
+    source_type="manual",
+    watch_folder_path=None,
+    ai_mode="local",
+    default_language="tr",
+    allow_export=True,
+    members=None,
+):
+    conn = get_connection()
+    conn.execute("PRAGMA foreign_keys = ON;")
+    cur = conn.cursor()
+    try:
+        existing = cur.execute("SELECT id FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
+        if not existing:
+            return None
+
+        cur.execute("""
+            UPDATE workspaces
+            SET name = ?, code = ?, source_type = ?, watch_folder_path = ?,
+                ai_mode = ?, default_language = ?, allow_export = ?
+            WHERE id = ?
+        """, (
+            name,
+            code,
+            source_type,
+            watch_folder_path if source_type == "auto_folder" else None,
+            ai_mode,
+            default_language,
+            1 if allow_export else 0,
+            workspace_id,
+        ))
+
+        cur.execute("DELETE FROM workspace_members WHERE workspace_id = ?", (workspace_id,))
+        for m in (members or []):
+            full_name = (m.get("full_name") or "").strip()
+            if not full_name:
+                continue
+            email = (m.get("email") or "").strip() or None
+            role = m.get("role") if m.get("role") in ("admin", "member") else "member"
+            cur.execute("""
+                INSERT INTO workspace_members (workspace_id, full_name, email, role)
+                VALUES (?, ?, ?, ?)
+            """, (workspace_id, full_name, email, role))
+
+        conn.commit()
+        ws = _hydrate_workspace(cur, cur.execute("SELECT * FROM workspaces WHERE id = ?", (workspace_id,)).fetchone())
+        return ws
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def delete_workspace(workspace_id):
+    conn = get_connection()
+    conn.execute("PRAGMA foreign_keys = ON;")
+    cur = conn.cursor()
+    cur.execute("DELETE FROM workspaces WHERE id = ?", (workspace_id,))
+    deleted = cur.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted

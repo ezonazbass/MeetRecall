@@ -552,22 +552,1067 @@
             border-top: 1px solid #f1f5f9;
             margin: 1rem 0;
         }
+
+        /* --- TRANSKRİPT ÇEVİRİ (YAN YANA GÖRÜNÜM & 133 DİL SEÇİCİ) --- */
+        .translate-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .translate-trigger-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--bg-dark);
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .translate-trigger-btn:hover {
+            border-color: var(--primary-dark);
+            background: var(--primary-light);
+        }
+        .translate-trigger-btn.active {
+            background: var(--bg-dark);
+            color: #ffffff;
+            border-color: var(--bg-dark);
+        }
+        .translate-clear-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: #dc2626;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: 0.2s;
+        }
+        .translate-clear-btn:hover {
+            background: #dc2626;
+            color: white;
+        }
+        .translate-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 290px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
+            z-index: 600;
+            overflow: hidden;
+            display: none;
+            animation: fadeIn 0.15s ease-out;
+        }
+        .translate-dropdown.open {
+            display: block;
+        }
+        .translate-search-box {
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            background: #f8fafc;
+        }
+        .translate-search-box input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 10px 8px 30px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-family: inherit;
+            font-size: 0.78rem;
+            outline: none;
+            background: white;
+        }
+        .translate-search-box input:focus {
+            border-color: var(--primary-dark);
+        }
+        .translate-lang-list {
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 6px;
+        }
+        .translate-section-label {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            padding: 6px 10px 4px;
+        }
+        .translate-lang-item {
+            width: 100%;
+            border: none;
+            background: transparent;
+            text-align: left;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+        .translate-lang-item:hover {
+            background: #f1f5f9;
+        }
+        .translate-lang-item.selected {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+        .translate-cached-pill {
+            font-size: 0.62rem;
+            font-weight: 800;
+            background: #dcfce7;
+            color: #15803d;
+            padding: 2px 7px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+        .translate-columns-bar {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 0.45rem 1.5rem 0.45rem 140px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+        }
+        .translate-columns-bar.visible {
+            display: grid;
+        }
+        .segment-text-grid {
+            display: block;
+        }
+        .segment-text-grid.has-translation {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        .segment-translation-col {
+            display: none;
+            background: #f8fafc;
+            border-left: 3px solid var(--primary);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.93rem;
+            line-height: 1.6;
+            color: #0f172a;
+            margin: 0;
+        }
+        .segment-text-grid.has-translation .segment-translation-col {
+            display: block;
+        }
+        @media (max-width: 900px) {
+            .segment-text-grid.has-translation {
+                grid-template-columns: 1fr;
+            }
+            .translate-columns-bar.visible {
+                display: none;
+            }
+        }
+
+        /* --- TRANSKRİPT İNDİRME (EXPORT) MENÜSÜ --- */
+        .export-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .export-trigger-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--bg-dark);
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .export-trigger-btn:hover {
+            border-color: var(--primary-dark);
+            background: var(--primary-light);
+        }
+        .export-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 390px;
+            max-width: 92vw;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
+            z-index: 610;
+            overflow: hidden;
+            display: none;
+            animation: fadeIn 0.15s ease-out;
+        }
+        .export-dropdown.open {
+            display: block;
+        }
+        .export-dropdown-header {
+            padding: 11px 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .export-lang-select {
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--bg-dark);
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 8px;
+            outline: none;
+            cursor: pointer;
+            max-width: 160px;
+        }
+        .export-format-list {
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .export-format-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            transition: background 0.15s;
+        }
+        .export-format-row:hover {
+            background: #f8fafc;
+        }
+        .export-format-meta {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .export-format-badge {
+            width: 34px;
+            height: 26px;
+            border-radius: 7px;
+            font-size: 0.64rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            letter-spacing: 0.3px;
+        }
+        .export-action-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .export-pill-btn {
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--bg-dark);
+            font-family: inherit;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .export-pill-btn:hover:not(:disabled) {
+            background: var(--bg-dark);
+            color: #ffffff;
+            border-color: var(--bg-dark);
+        }
+        .export-pill-btn.translated-pill {
+            background: var(--primary-light);
+            border-color: #fde68a;
+            color: #92400e;
+        }
+        .export-pill-btn.translated-pill:hover:not(:disabled) {
+            background: var(--primary-dark);
+            color: #ffffff;
+            border-color: var(--primary-dark);
+        }
+        .export-pill-btn.bilingual-pill {
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            color: #3730a3;
+        }
+        .export-pill-btn.bilingual-pill:hover:not(:disabled) {
+            background: #4338ca;
+            color: #ffffff;
+            border-color: #4338ca;
+        }
+        .export-pill-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+        .export-footer-hint {
+            padding: 8px 14px;
+            background: #f8fafc;
+            border-top: 1px solid #f1f5f9;
+            font-size: 0.69rem;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* --- 2 SÜTUNLU İZLEME STÜDYOSU (SEÇENEK B — SOL VİDEO + SAĞ TRANSKRİPT) --- */
+        .video-split-studio {
+            display: grid;
+            grid-template-columns: minmax(300px, 38%) minmax(0, 1fr);
+            gap: 1.15rem;
+            align-items: start;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .video-split-studio.video-hidden {
+            grid-template-columns: 1fr;
+        }
+        .video-split-studio.video-hidden .video-studio-left {
+            display: none;
+        }
+        .video-studio-left {
+            position: sticky;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+        .video-studio-player-box {
+            background: #0f172a;
+            border: 1px solid rgba(15, 23, 42, 0.16);
+            border-radius: 22px;
+            padding: 8px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        }
+        .video-studio-player-box video {
+            width: 100%;
+            max-height: 360px;
+            display: block;
+            border-radius: 14px;
+            background: #000000;
+            outline: none;
+        }
+        .video-studio-ai-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.95rem 1.05rem;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .video-studio-ai-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .video-studio-right {
+            min-width: 0;
+        }
+        .video-studio-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--bg-dark);
+            font-family: inherit;
+            font-size: 0.73rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .video-studio-toggle:hover {
+            border-color: var(--primary-dark);
+            background: var(--primary-light);
+        }
+        .segment-item.is-active-playing {
+            background: #fffbeb !important;
+            border-left: 3px solid var(--primary) !important;
+            transition: background 0.2s ease;
+        }
+        @media (max-width: 1050px) {
+            .video-split-studio {
+                grid-template-columns: 1fr;
+            }
+            .video-studio-left {
+                position: static;
+            }
+            .video-studio-player-box video {
+                max-height: 280px;
+            }
+        }
+
+        /* --- CANLI ALTYAZI (CC / WEBVTT) --- */
+        video::cue {
+            background-color: rgba(15, 23, 42, 0.84);
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 0.92rem;
+            line-height: 1.42;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+        }
+        .subtitle-cc-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 8px 6px 2px 6px;
+        }
+        .subtitle-cc-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .subtitle-cc-label {
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-right: 2px;
+        }
+        .subtitle-cc-btn {
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.82);
+            font-family: inherit;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .subtitle-cc-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+        .subtitle-cc-btn.active {
+            background: var(--primary);
+            color: var(--bg-dark);
+            border-color: var(--primary);
+            font-weight: 800;
+        }
+        .subtitle-cc-btn.speaker-toggle.active {
+            background: rgba(251, 191, 36, 0.2);
+            color: var(--primary);
+            border-color: rgba(251, 191, 36, 0.45);
+        }
+
+        /* --- KURUMSAL DEPARTMAN / ORTAM YÖNETİMİ (ENTERPRISE WORKSPACES) --- */
+        .ws-page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding-bottom: 3rem;
+            animation: fadeIn 0.35s ease-out;
+        }
+        .ws-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border-radius: 26px;
+            padding: 1.8rem 2.2rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+        }
+        .ws-create-btn {
+            background: var(--primary);
+            color: var(--bg-dark);
+            border: none;
+            padding: 12px 22px;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            box-shadow: 0 10px 25px rgba(251, 191, 36, 0.28);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .ws-create-btn:hover {
+            background: #f59e0b;
+            transform: translateY(-2px);
+        }
+        .ws-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .ws-kpi-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.15rem 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+        }
+        .ws-kpi-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .ws-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.25rem;
+        }
+        .ws-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+            transition: all 0.2s ease;
+        }
+        .ws-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+        }
+        .ws-card.is-active-ws {
+            border: 2px solid var(--primary-dark);
+            box-shadow: 0 12px 30px rgba(217, 119, 6, 0.14);
+        }
+        .ws-code-badge {
+            font-family: monospace;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: #0f172a;
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 8px;
+            letter-spacing: 0.5px;
+        }
+        .ws-policy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 14px;
+            padding: 12px;
+        }
+        .ws-policy-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.77rem;
+        }
+        .ws-policy-label {
+            color: var(--text-light);
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ws-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+        .ws-pill-local { background: #dbeafe; color: #1d4ed8; }
+        .ws-pill-cloud { background: #fef3c7; color: #b45309; }
+        .ws-pill-ok    { background: #dcfce7; color: #15803d; }
+        .ws-pill-lock  { background: #fee2e2; color: #b91c1c; }
+        .ws-pill-lang  { background: #e2e8f0; color: #334155; }
+        .ws-members-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .ws-member-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--bg-dark);
+        }
+        .ws-member-chip .role-tag {
+            font-size: 0.62rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 999px;
+        }
+        .ws-member-chip .role-admin { background: #fef3c7; color: #b45309; }
+        .ws-member-chip .role-member { background: #e2e8f0; color: #475569; }
+        .ws-card-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+        }
+        /* --- SABİT 5 ALANLI KURULUM FORMU MODALI --- */
+        .ws-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(10px);
+            z-index: 10200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .ws-modal-overlay.open {
+            display: flex;
+        }
+        .ws-modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 680px;
+            max-height: 92vh;
+            border-radius: 26px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 30px 70px rgba(15, 23, 42, 0.38);
+            animation: slideInUp 0.22s ease-out;
+        }
+        .ws-modal-header {
+            padding: 1.35rem 1.8rem;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .ws-modal-body {
+            padding: 1.4rem 1.8rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        .ws-field-block {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1rem 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ws-field-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--bg-dark);
+        }
+        .ws-step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            background: var(--bg-dark);
+            color: var(--primary);
+            font-size: 0.72rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .ws-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-family: inherit;
+            font-size: 0.84rem;
+            color: var(--bg-dark);
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .ws-input:focus {
+            border-color: var(--primary-dark);
+            box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+        }
+        .ws-option-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .ws-radio-card {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 11px 13px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .ws-radio-card:hover {
+            border-color: #cbd5e1;
+        }
+        .ws-radio-card.selected {
+            border-color: var(--primary-dark);
+            background: #fffbeb;
+        }
+        .ws-kvkk-box {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .ws-kvkk-box.restricted {
+            border-color: #fca5a5;
+            background: #fef2f2;
+        }
+        .ws-kvkk-box.allowed {
+            border-color: #86efac;
+            background: #f0fdf4;
+        }
+        .ws-modal-footer {
+            padding: 1.1rem 1.8rem;
+            border-top: 1px solid #f1f5f9;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        @media (max-width: 820px) {
+            .ws-kpi-grid, .ws-option-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* --- HUB AÇILIŞ MODU & SLACK/NOTION TARZI YAN PANEL --- */
+        body.hub-mode .sidebar {
+            display: none !important;
+        }
+        body.hub-mode .main-content {
+            margin-left: 0 !important;
+            width: 100% !important;
+            padding: 2.2rem 2.5rem !important;
+        }
+        .sidebar-ws-box {
+            width: 100%;
+            padding: 0 13px;
+            margin-bottom: 1.4rem;
+            position: relative;
+        }
+        .sidebar-ws-btn {
+            width: 54px;
+            min-height: 52px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 6px;
+            transition: all 0.25s ease;
+            overflow: hidden;
+            font-family: inherit;
+        }
+        .sidebar:hover .sidebar-ws-btn {
+            width: 100%;
+            justify-content: space-between;
+            padding: 9px 11px;
+        }
+        .sidebar-ws-btn:hover {
+            background: rgba(251, 191, 36, 0.14);
+            border-color: rgba(251, 191, 36, 0.45);
+        }
+        .sidebar-ws-code-mini {
+            font-family: monospace;
+            font-size: 0.7rem;
+            font-weight: 900;
+            color: var(--bg-dark);
+            background: var(--primary);
+            padding: 4px 6px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            letter-spacing: 0.3px;
+        }
+        .sidebar-ws-expanded-info {
+            display: none;
+            flex-direction: column;
+            align-items: flex-start;
+            min-width: 0;
+            flex: 1;
+            text-align: left;
+        }
+        .sidebar:hover .sidebar-ws-expanded-info {
+            display: flex;
+        }
+        .sidebar-ws-chevron {
+            display: none;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.55);
+            flex-shrink: 0;
+        }
+        .sidebar:hover .sidebar-ws-chevron {
+            display: inline;
+        }
+        .sidebar-ws-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 13px;
+            right: 13px;
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 6px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+            z-index: 1500;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .sidebar-ws-dropdown.open {
+            display: block;
+        }
+        .sidebar-ws-drop-item {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.86);
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            text-align: left;
+            transition: background 0.15s;
+        }
+        .sidebar-ws-drop-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .sidebar-ws-drop-item.active {
+            background: rgba(251, 191, 36, 0.18);
+            color: var(--primary);
+        }
+        .sidebar-bottom-nav {
+            margin-top: auto;
+            width: 100%;
+            padding: 12px 15px 0 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .nav-count-badge {
+            background: var(--primary);
+            color: var(--bg-dark);
+            font-size: 0.65rem;
+            font-weight: 900;
+            padding: 2px 7px;
+            border-radius: 999px;
+            margin-left: auto;
+            display: none;
+        }
+        .sidebar:hover .nav-count-badge.has-items {
+            display: inline-flex;
+        }
+        .people-subtabs {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 5px;
+            border-radius: 14px;
+            margin-bottom: 1.8rem;
+            border: 1px solid var(--border);
+        }
+        .people-subtab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-light);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 9px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .people-subtab-btn.active {
+            background: #ffffff;
+            color: var(--bg-dark);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+        .ws-context-bar {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.9rem 1.4rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03);
+        }
+        .ws-hub-add-card {
+            background: #ffffff;
+            border: 2px dashed #cbd5e1;
+            border-radius: 22px;
+            padding: 1.8rem 1.35rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 10px;
+            cursor: pointer;
+            min-height: 240px;
+            transition: all 0.2s ease;
+        }
+        .ws-hub-add-card:hover {
+            border-color: var(--primary-dark);
+            background: #fffbeb;
+            transform: translateY(-2px);
+        }
     </style>
 </head>
 
 <body>
 
     <div class="sidebar">
-        <div class="logo"><span class="short-logo">M</span><span class="full-logo">MeetRecall</span></div>
+        <div class="logo" style="margin-bottom:1.6rem; cursor:pointer;" onclick="loadWorkspaces()" title="Departman Merkezine Dön"><span class="short-logo">M</span><span class="full-logo">MeetRecall</span></div>
+
+        <!-- AKTİF DEPARTMAN / ORTAM DEĞİŞTİRİCİ -->
+        <div class="sidebar-ws-box" id="sidebarWsSwitcherWrap">
+            <button type="button" class="sidebar-ws-btn" id="sidebarWsBtn" onclick="toggleSidebarWsDropdown(event)" title="Aktif Departman Ortamı">
+                <span class="sidebar-ws-code-mini" id="sidebarWsCodeMini">GNL</span>
+                <span class="sidebar-ws-expanded-info">
+                    <span id="sidebarWsNameText" style="font-size:0.78rem; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:125px;">Genel Arşiv</span>
+                    <span id="sidebarWsMetaText" style="font-size:0.62rem; color:rgba(255,255,255,0.6); font-weight:600;">Tüm Kayıtlar</span>
+                </span>
+                <i class="fas fa-chevron-down sidebar-ws-chevron"></i>
+            </button>
+            <div class="sidebar-ws-dropdown" id="sidebarWsDropdown" onclick="event.stopPropagation()"></div>
+        </div>
+
+        <!-- 3 ÇEKİRDEK SEKME -->
         <div class="nav-links">
             <button class="nav-link active" id="navDash" onclick="loadDashboard()"><i
-                    class="fas fa-th-large"></i><span>Dashboard</span></button>
+                    class="fas fa-th-large"></i><span>Genel Bakış</span></button>
             <button class="nav-link" id="navRecs" onclick="loadRecords()"><i
-                    class="fas fa-folder-open"></i><span>Kayıtlar</span></button>
+                    class="fas fa-folder-open"></i><span>Toplantılar</span></button>
             <button class="nav-link" id="navSpeakers" onclick="loadSpeakers()"><i
-                    class="fas fa-user-friends"></i><span>Konuşmacılar</span></button>
-            <button class="nav-link" id="navIdentify" onclick="loadIdentification()"><i
-                    class="fas fa-user-secret"></i><span>Ses Kimliklendirme</span></button>
+                    class="fas fa-user-friends"></i><span>Konuşmacılar</span><em id="navIdentifyBadge" class="nav-count-badge">0</em></button>
+        </div>
+
+        <!-- ALT ORTAM KONTROLLERİ -->
+        <div class="sidebar-bottom-nav">
+            <button class="nav-link" id="navWsSettings" onclick="openCurrentWorkspaceSettings()" style="margin-bottom:8px; height:44px;"><i
+                    class="fas fa-sliders-h"></i><span>Ortam Ayarları</span></button>
+            <button class="nav-link" id="navAllWorkspaces" onclick="loadWorkspaces()" style="margin-bottom:0; height:44px;"><i
+                    class="fas fa-building"></i><span>Tüm Departmanlar</span></button>
         </div>
     </div>
 
@@ -662,20 +1707,67 @@
         }
 
         async function loadDashboard() {
+            document.body.classList.remove('hub-mode');
+            updateSidebarWorkspaceUI();
             setActiveNav('navDash');
             const view = document.getElementById('dynamicView');
             view.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Zeka Katmanları İnşa Ediliyor...</div>';
 
             try {
-                const statsRes = await fetch(`${API}/global-stats`);
+                const wsParam = wsQueryParam();
+                const statsRes = await fetch(`${API}/global-stats${wsParam}`);
                 const stats = await statsRes.json();
-                const recsRes = await fetch(`${API}/jobs`);
+                const recsRes = await fetch(`${API}/jobs${wsParam}`);
                 const recentRecs = await recsRes.json();
                 recordingsCache = recentRecs; // Arama için önbelleği doldur
                 const lastOne = recentRecs.length > 0 ? recentRecs[0] : null;
+                updateSidebarIdentifyBadge(stats.unidentified_count || 0);
+
+                const activeWs = getActiveWorkspace();
+                const wsBannerHtml = activeWs ? `
+                    <div class="ws-context-bar">
+                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <span class="ws-code-badge">${escapeTranslationHtml(activeWs.code)}</span>
+                            <span style="font-size:1.05rem; font-weight:900; color:var(--bg-dark);">${escapeTranslationHtml(activeWs.name)}</span>
+                            <span class="ws-pill ${activeWs.ai_mode === 'local' ? 'ws-pill-local' : 'ws-pill-cloud'}">
+                                <i class="fas ${activeWs.ai_mode === 'local' ? 'fa-server' : 'fa-cloud'}"></i>
+                                ${activeWs.ai_mode === 'local' ? 'Kurum İçi (Lokal)' : 'Bulut API'}
+                            </span>
+                            <span class="ws-pill ws-pill-lang">${(activeWs.default_language || 'tr').toUpperCase()}</span>
+                            <span class="ws-pill ${activeWs.allow_export ? 'ws-pill-ok' : 'ws-pill-lock'}">
+                                <i class="fas ${activeWs.allow_export ? 'fa-check-circle' : 'fa-lock'}"></i>
+                                ${activeWs.allow_export ? 'Dışa Aktarım İzinli' : 'KVKK: Dışa Aktarım Kısıtlı'}
+                            </span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <button type="button" onclick="openUploadModal()" style="background:var(--bg-dark); color:#fff; border:none; padding:9px 16px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px;">
+                                <i class="fas fa-cloud-upload-alt" style="color:var(--primary);"></i> Yeni Kayıt Yükle
+                            </button>
+                            <button type="button" onclick="openCurrentWorkspaceSettings()" style="background:#f1f5f9; color:var(--bg-dark); border:none; padding:9px 13px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:700; cursor:pointer;" title="Ortam Ayarları">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="ws-context-bar">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span class="ws-code-badge">ARŞİV</span>
+                            <span style="font-size:1rem; font-weight:800; color:var(--bg-dark);">Genel Arşiv (Tüm Kayıtlar)</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <button type="button" onclick="openUploadModal()" style="background:var(--bg-dark); color:#fff; border:none; padding:9px 16px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px;">
+                                <i class="fas fa-cloud-upload-alt" style="color:var(--primary);"></i> Yeni Kayıt Yükle
+                            </button>
+                            <button type="button" onclick="loadWorkspaces()" style="background:var(--primary-light); color:var(--primary-dark); border:none; padding:9px 14px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer;">
+                                <i class="fas fa-building"></i> Departman Seç
+                            </button>
+                        </div>
+                    </div>
+                `;
 
                 view.innerHTML = `
                     <div style="animation: fadeIn 0.8s ease-out; max-width: 1200px; margin: 0 auto; padding-bottom: 5rem;">
+                        ${wsBannerHtml}
                         
 
 
@@ -1040,12 +2132,15 @@
                                    style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); font-family:inherit; font-size:0.85rem; background:#f8fafc; outline:none; transition:0.2s;">
                         </div>
                         <div>
-                            <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-light); text-transform:uppercase; margin-bottom:8px; letter-spacing:0.5px;">2. Transkript JSON Dosyası (.json)</label>
-                            <input type="file" id="jsonFileInput" accept=".json" required
+                            <label style="display:block; font-size:0.75rem; font-weight:800; color:var(--text-light); text-transform:uppercase; margin-bottom:8px; letter-spacing:0.5px;">2. Transkript JSON Dosyası (.json) <span style="font-weight:600; color:#94a3b8; text-transform:none;">(İsteğe Bağlı)</span></label>
+                            <input type="file" id="jsonFileInput" accept=".json"
                                    style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); font-family:inherit; font-size:0.85rem; background:#f8fafc; outline:none; transition:0.2s;">
+                            <div style="font-size:0.72rem; color:#64748b; margin-top:6px; line-height:1.4;">
+                                <i class="fas fa-magic" style="color:var(--primary-dark);"></i> Boş bırakırsanız ses dosyası otomatik olarak <strong>Modal GPU (WhisperX)</strong> ile işlenir. Hazır JSON varsa ekleyip anında yükleyebilirsiniz.
+                            </div>
                         </div>
                         <div id="uploadLoader" style="display:none; text-align:center; padding:10px; color:var(--primary-dark); font-weight:800; font-size:0.85rem; animation:fadeIn 0.2s;">
-                            <i class="fas fa-circle-notch fa-spin"></i> Dosyalar Yükleniyor ve Ses Segmentleri Kesiliyor, Lütfen Bekleyin...
+                            <i class="fas fa-circle-notch fa-spin"></i> <span id="uploadLoaderText">Dosyalar Yükleniyor, Lütfen Bekleyin...</span>
                         </div>
                         <div style="margin-top:1rem; padding-top:1.5rem; border-top:1px solid #f1f5f9; display:flex; justify-content:flex-end; gap:10px;">
                             <button type="button" onclick="closeUploadModal()" style="background:#f1f5f9; color:#64748b; border:none; padding:10px 20px; border-radius:12px; font-weight:700; cursor:pointer;">İptal</button>
@@ -1068,29 +2163,43 @@
             const audioInput = document.getElementById('audioFileInput');
             const jsonInput = document.getElementById('jsonFileInput');
             const loader = document.getElementById('uploadLoader');
+            const loaderText = document.getElementById('uploadLoaderText');
             const submitBtn = document.getElementById('uploadSubmitBtn');
             
-            if (!audioInput.files[0] || !jsonInput.files[0]) {
-                showToast("Lütfen hem ses hem de JSON dosyalarını seçin!", "error");
+            if (!audioInput.files[0]) {
+                showToast("Lütfen bir ses veya video dosyası seçin!", "error");
                 return;
             }
 
+            const hasJson = !!jsonInput.files[0];
             const formData = new FormData();
-            formData.append('audio_file', audioInput.files[0]);
-            formData.append('json_file', jsonInput.files[0]);
+            let endpoint = "";
+
+            if (hasJson) {
+                formData.append('audio_file', audioInput.files[0]);
+                formData.append('json_file', jsonInput.files[0]);
+                if (activeWorkspaceId) formData.append('workspace_id', String(activeWorkspaceId));
+                endpoint = `${API}/upload-diarization`;
+                if (loaderText) loaderText.textContent = "Ses ve JSON Yükleniyor, Segmentler İşleniyor...";
+            } else {
+                formData.append('file', audioInput.files[0]);
+                if (activeWorkspaceId) formData.append('workspace_id', String(activeWorkspaceId));
+                endpoint = `${API}/upload-audio`;
+                if (loaderText) loaderText.textContent = "Ses Dosyası Yükleniyor ve Modal GPU'ya Gönderiliyor...";
+            }
 
             loader.style.display = 'block';
             submitBtn.disabled = true;
             submitBtn.style.opacity = '0.5';
 
             try {
-                const res = await fetch(`${API}/upload-diarization`, {
+                const res = await fetch(endpoint, {
                     method: 'POST',
                     body: formData
                 });
                 const data = await res.json();
                 
-                if (res.ok && data.status === "success") {
+                if (res.ok && (data.status === "success" || data.status === "processing" || data.status === "completed" || data.status === "uploaded")) {
                     showToast(data.message || "Kayıt başarıyla yüklendi!", "success");
                     closeUploadModal();
                     await loadRecords(); // Listeyi yenile
@@ -1111,6 +2220,8 @@
         }
 
         async function loadRecords() {
+            document.body.classList.remove('hub-mode');
+            updateSidebarWorkspaceUI();
             setActiveNav('navRecs');
             const view = document.getElementById('dynamicView');
             view.innerHTML = `
@@ -1124,12 +2235,14 @@
                 </div>
             `;
             try {
+                const wsParam = wsQueryParam();
                 const [jobsRes, statsRes] = await Promise.all([
-                    fetch(`${API}/jobs`),
-                    fetch(`${API}/global-stats`)
+                    fetch(`${API}/jobs${wsParam}`),
+                    fetch(`${API}/global-stats${wsParam}`)
                 ]);
                 recordingsCache = await jobsRes.json();
                 const stats = await statsRes.json();
+                updateSidebarIdentifyBadge(stats.unidentified_count || 0);
                 
                 renderSidebarList(recordingsCache);
                 
@@ -1219,7 +2332,7 @@
                 return `
                 <div class="record-card-mini" id="mini-${rec.id}" onclick="openDetailInSplit(${rec.id})" style="position: relative; display: flex; align-items: center; justify-content: space-between; ${isFailed ? 'border-left: 3px solid #ef4444;' : ''}">
                     <div style="display: flex; align-items: center; gap: 10px; flex: 1; overflow: hidden;">
-                        <div class="mini-icon" style="${isFailed ? 'background:#fee2e2; color:#ef4444;' : ''}"><i class="fas fa-microphone"></i></div>
+                        <div class="mini-icon" style="${isFailed ? 'background:#fee2e2; color:#ef4444;' : ''}"><i class="fas ${rec.has_video ? 'fa-video' : 'fa-microphone'}"></i></div>
                         <div style="flex:1; overflow:hidden;">
                             <div class="mini-title">${rec.file_name}</div>
                             <div class="mini-meta">
@@ -1315,6 +2428,437 @@
         // plan polling'i) chat penceresi de DOM'dan sıfırdan basıldığı için, mesajlar bu
         // objeden tekrar çizilerek kaybolmaları önleniyor.
         let chatHistories = {};
+        let globalTranslationLanguages = [];
+        let translationStateByRecording = {};
+
+        function escapeTranslationHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function ensureTranslationLanguagesLoaded() {
+            if (globalTranslationLanguages.length > 0) return globalTranslationLanguages;
+            try {
+                const res = await fetch(`${API}/translation-languages`);
+                if (res.ok) {
+                    const data = await res.json();
+                    globalTranslationLanguages = data.languages || [];
+                }
+            } catch (e) {
+                console.error("Çeviri dilleri yüklenemedi:", e);
+            }
+            return globalTranslationLanguages;
+        }
+
+        function getLanguageDisplayName(code) {
+            const found = globalTranslationLanguages.find(l => l.code === code);
+            return found ? found.name : code.toUpperCase();
+        }
+
+        async function toggleTranslateDropdown(recordingId, event) {
+            if (event) event.stopPropagation();
+            const dropdown = document.getElementById(`translate-dropdown-${recordingId}`);
+            if (!dropdown) return;
+
+            const isOpen = dropdown.classList.contains('open');
+            document.querySelectorAll('.translate-dropdown.open, .export-dropdown.open').forEach(el => el.classList.remove('open'));
+            if (isOpen) return;
+
+            dropdown.classList.add('open');
+            const listEl = document.getElementById(`translate-lang-list-${recordingId}`);
+            if (listEl && globalTranslationLanguages.length === 0) {
+                listEl.innerHTML = `<div style="padding:16px; text-align:center; font-size:0.78rem; color:#64748b;"><i class="fas fa-circle-notch fa-spin"></i> Diller yükleniyor...</div>`;
+                await ensureTranslationLanguagesLoaded();
+            }
+
+            renderTranslateLangOptions(recordingId, '');
+            const searchInput = document.getElementById(`translate-search-${recordingId}`);
+            if (searchInput) {
+                searchInput.value = '';
+                setTimeout(() => searchInput.focus(), 30);
+            }
+        }
+
+        function renderTranslateLangOptions(recordingId, filterQuery = '') {
+            const listEl = document.getElementById(`translate-lang-list-${recordingId}`);
+            if (!listEl) return;
+
+            const state = translationStateByRecording[recordingId] || {};
+            const activeLang = state.lang || null;
+            const cachedLangs = new Set(state.availableLangs || []);
+            const q = (filterQuery || '').trim().toLocaleLowerCase('tr');
+
+            const filtered = globalTranslationLanguages.filter(item => {
+                if (!q) return true;
+                return (
+                    item.name.toLocaleLowerCase('tr').includes(q) ||
+                    item.english_name.toLowerCase().includes(q) ||
+                    item.code.toLowerCase().includes(q)
+                );
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div style="padding:16px; text-align:center; font-size:0.78rem; color:#94a3b8;">Eşleşen dil bulunamadı.</div>`;
+                return;
+            }
+
+            const renderItem = (item) => {
+                const isSelected = activeLang === item.code;
+                const isCached = cachedLangs.has(item.code);
+                const safeName = item.name.replace(/'/g, "\\'");
+                const subText = item.name.toLowerCase() !== item.english_name.toLowerCase()
+                    ? `<span style="font-size:0.68rem; color:#94a3b8; font-weight:500;">${escapeTranslationHtml(item.english_name)}</span>`
+                    : `<span style="font-size:0.68rem; color:#94a3b8; font-weight:500;">${escapeTranslationHtml(item.code)}</span>`;
+                return `
+                    <button type="button" class="translate-lang-item ${isSelected ? 'selected' : ''}"
+                            onclick="applyRecordingTranslation(${recordingId}, '${item.code}', '${safeName}')">
+                        <span style="display:flex; flex-direction:column; align-items:flex-start; line-height:1.25;">
+                            <span>${escapeTranslationHtml(item.name)}</span>
+                            ${subText}
+                        </span>
+                        ${isCached ? '<span class="translate-cached-pill"><i class="fas fa-check"></i> Hazır</span>' : ''}
+                    </button>
+                `;
+            };
+
+            let html = '';
+            if (!q) {
+                const popular = filtered.filter(i => i.popular);
+                const others = filtered.filter(i => !i.popular);
+                if (popular.length > 0) {
+                    html += `<div class="translate-section-label">Sık Kullanılan Diller</div>`;
+                    html += popular.map(renderItem).join('');
+                }
+                if (others.length > 0) {
+                    html += `<div class="translate-section-label">Tüm Diller (${filtered.length})</div>`;
+                    html += others.map(renderItem).join('');
+                }
+            } else {
+                html += `<div class="translate-section-label">Sonuçlar (${filtered.length})</div>`;
+                html += filtered.map(renderItem).join('');
+            }
+
+            listEl.innerHTML = html;
+        }
+
+        function updateTranscriptTranslationDOM(recordingId) {
+            const state = translationStateByRecording[recordingId] || {};
+            const activeLang = state.lang || null;
+            const langName = state.langName || (activeLang ? getLanguageDisplayName(activeLang) : '');
+            const trMap = state.map || {};
+
+            const btn = document.getElementById(`translate-btn-${recordingId}`);
+            const clearBtn = document.getElementById(`translate-clear-${recordingId}`);
+            const colsBar = document.getElementById(`translate-cols-bar-${recordingId}`);
+            const colsLabel = document.getElementById(`translate-cols-lang-${recordingId}`);
+
+            if (btn) {
+                if (activeLang) {
+                    btn.classList.add('active');
+                    btn.innerHTML = `<i class="fas fa-language"></i> ${escapeTranslationHtml(langName)} <i class="fas fa-chevron-down" style="font-size:0.65rem; opacity:0.8;"></i>`;
+                } else {
+                    btn.classList.remove('active');
+                    btn.innerHTML = `<i class="fas fa-language" style="color:var(--primary-dark);"></i> Çevir <i class="fas fa-chevron-down" style="font-size:0.65rem; opacity:0.6;"></i>`;
+                }
+            }
+
+            if (clearBtn) {
+                clearBtn.style.display = activeLang ? 'inline-flex' : 'none';
+            }
+
+            if (colsBar) {
+                if (activeLang) {
+                    colsBar.classList.add('visible');
+                    if (colsLabel) colsLabel.innerHTML = `<i class="fas fa-language" style="margin-right:5px; color:var(--primary-dark);"></i> Çeviri (${escapeTranslationHtml(langName)})`;
+                } else {
+                    colsBar.classList.remove('visible');
+                }
+            }
+
+            document.querySelectorAll('#transcriptSegmentsList .segment-text-grid[data-seg-id]').forEach(grid => {
+                const segId = grid.getAttribute('data-seg-id');
+                const trCol = grid.querySelector('.segment-translation-col');
+                if (activeLang && trCol) {
+                    const translated = trMap[segId] ?? trMap[Number(segId)] ?? '';
+                    trCol.textContent = translated;
+                    grid.classList.add('has-translation');
+                } else if (trCol) {
+                    grid.classList.remove('has-translation');
+                }
+            });
+        }
+
+        async function applyRecordingTranslation(recordingId, langCode, langName) {
+            const dropdown = document.getElementById(`translate-dropdown-${recordingId}`);
+            if (dropdown) dropdown.classList.remove('open');
+
+            const btn = document.getElementById(`translate-btn-${recordingId}`);
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('active');
+                btn.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> ${escapeTranslationHtml(langName)} çevriliyor...`;
+            }
+
+            try {
+                const res = await fetch(`${API}/translate/${recordingId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target_lang: langCode })
+                });
+                const data = await res.json();
+
+                if (!res.ok || data.status !== 'success') {
+                    showToast(data.detail || data.message || "Çeviri sırasında hata oluştu.", "error");
+                    updateTranscriptTranslationDOM(recordingId);
+                    return;
+                }
+
+                translationStateByRecording[recordingId] = {
+                    lang: langCode,
+                    langName: langName || getLanguageDisplayName(langCode),
+                    map: data.translations || {},
+                    availableLangs: data.available_langs || []
+                };
+                exportLangByRecording[recordingId] = langCode;
+
+                updateTranscriptTranslationDOM(recordingId);
+                renderSubtitleControls(recordingId);
+                showToast(
+                    data.cached
+                        ? `${langName} çeviri önbellekten yüklendi.`
+                        : `${langName} çeviri tamamlandı!`,
+                    "success"
+                );
+            } catch (err) {
+                console.error("Çeviri isteği hatası:", err);
+                showToast("Çeviri sırasında sunucuya ulaşılamadı.", "error");
+                updateTranscriptTranslationDOM(recordingId);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function clearRecordingTranslation(recordingId, event) {
+            if (event) event.stopPropagation();
+            const prev = translationStateByRecording[recordingId] || {};
+            translationStateByRecording[recordingId] = {
+                lang: null,
+                langName: '',
+                map: {},
+                availableLangs: prev.availableLangs || []
+            };
+            updateTranscriptTranslationDOM(recordingId);
+            renderSubtitleControls(recordingId);
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.translate-wrapper')) {
+                document.querySelectorAll('.translate-dropdown.open').forEach(el => el.classList.remove('open'));
+            }
+            if (!e.target.closest('.export-wrapper')) {
+                document.querySelectorAll('.export-dropdown.open').forEach(el => el.classList.remove('open'));
+            }
+        });
+
+        // --- TRANSKRİPT İNDİRME (EXPORT) ---
+        let exportLangByRecording = {};
+
+        const EXPORT_FORMATS = [
+            { fmt: 'txt',  label: 'TXT',  desc: 'Düz Metin',     bg: '#f1f5f9', color: '#334155' },
+            { fmt: 'docx', label: 'DOCX', desc: 'Word Belgesi',  bg: '#dbeafe', color: '#1d4ed8' },
+            { fmt: 'pdf',  label: 'PDF',  desc: 'Kurumsal PDF',  bg: '#fee2e2', color: '#b91c1c' },
+            { fmt: 'srt',  label: 'SRT',  desc: 'Video Altyazı', bg: '#fef3c7', color: '#b45309' },
+            { fmt: 'json', label: 'JSON', desc: 'Yapısal Veri',  bg: '#dcfce7', color: '#15803d' },
+        ];
+
+        async function toggleExportDropdown(recordingId, event) {
+            if (event) event.stopPropagation();
+            const dropdown = document.getElementById(`export-dropdown-${recordingId}`);
+            if (!dropdown) return;
+
+            const isOpen = dropdown.classList.contains('open');
+            document.querySelectorAll('.translate-dropdown.open, .export-dropdown.open').forEach(el => el.classList.remove('open'));
+            if (isOpen) return;
+
+            dropdown.classList.add('open');
+
+            const state = translationStateByRecording[recordingId] || {};
+            const cachedLangs = state.availableLangs || [];
+            if ((state.lang || cachedLangs.length > 0) && globalTranslationLanguages.length === 0) {
+                await ensureTranslationLanguagesLoaded();
+            }
+
+            renderExportDropdown(recordingId);
+        }
+
+        function selectExportLang(recordingId, langCode) {
+            exportLangByRecording[recordingId] = langCode;
+            renderExportDropdown(recordingId);
+        }
+
+        function renderExportDropdown(recordingId) {
+            const container = document.getElementById(`export-dropdown-${recordingId}`);
+            if (!container) return;
+
+            // Aktif kurumsal departman ortamında KVKK gereği dışa aktarım kapalıysa engelle
+            const activeWs = getActiveWorkspace();
+            if (activeWs && !activeWs.allow_export) {
+                container.innerHTML = `
+                    <div class="export-dropdown-header" style="background:#fef2f2; border-bottom-color:#fecaca;">
+                        <span style="font-size:0.76rem; font-weight:800; color:#b91c1c; display:flex; align-items:center; gap:6px;">
+                            <i class="fas fa-shield-alt"></i> KVKK Dışa Aktarım Kısıtlı
+                        </span>
+                        <span class="ws-code-badge" style="font-size:0.65rem; padding:2px 7px;">${escapeTranslationHtml(activeWs.code)}</span>
+                    </div>
+                    <div style="padding:14px; font-size:0.78rem; color:#7f1d1d; line-height:1.5;">
+                        <strong>${escapeTranslationHtml(activeWs.name)}</strong> departman ortamında güvenlik politikası gereği rapor ve transkript indirme kapalıdır.
+                        <div style="margin-top:10px;">
+                            <button type="button" onclick="loadWorkspaces()" style="background:#0f172a; color:white; border:none; padding:6px 12px; border-radius:8px; font-size:0.72rem; font-weight:700; cursor:pointer;">
+                                <i class="fas fa-building"></i> Ortam Ayarlarına Git
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const state = translationStateByRecording[recordingId] || {};
+            const activeLang = state.lang || null;
+            const cachedLangs = Array.from(new Set([
+                ...(activeLang ? [activeLang] : []),
+                ...(state.availableLangs || [])
+            ]));
+
+            // Öncelik: menüden seçilen dil > aktif çeviri dili > ilk önbellekli dil
+            let selectedLang = exportLangByRecording[recordingId] || activeLang || cachedLangs[0] || null;
+            if (selectedLang && !cachedLangs.includes(selectedLang)) {
+                selectedLang = activeLang || cachedLangs[0] || null;
+            }
+            if (selectedLang) {
+                exportLangByRecording[recordingId] = selectedLang;
+            }
+
+            const selectedLangName = selectedLang
+                ? (selectedLang === activeLang && state.langName ? state.langName : getLanguageDisplayName(selectedLang))
+                : null;
+
+            const langSelectHtml = cachedLangs.length > 1
+                ? `<select class="export-lang-select" onchange="selectExportLang(${recordingId}, this.value)" title="İndirilecek çeviri dili">
+                        ${cachedLangs.map(code => `<option value="${code}" ${code === selectedLang ? 'selected' : ''}>${escapeTranslationHtml(getLanguageDisplayName(code))}</option>`).join('')}
+                   </select>`
+                : (selectedLangName
+                    ? `<span style="font-size:0.68rem; font-weight:800; background:var(--primary-light); color:var(--primary-dark); padding:3px 8px; border-radius:8px;"><i class="fas fa-language"></i> ${escapeTranslationHtml(selectedLangName)}</span>`
+                    : '');
+
+            const rowsHtml = EXPORT_FORMATS.map(item => {
+                const origBtn = `
+                    <button type="button" class="export-pill-btn"
+                            onclick="downloadTranscriptExport(${recordingId}, '${item.fmt}', 'original', null, this)"
+                            title="${item.label} (Orijinal) indir">
+                        <i class="fas fa-download" style="font-size:0.6rem;"></i> Orijinal
+                    </button>
+                `;
+
+                const trBtns = selectedLang ? `
+                    <button type="button" class="export-pill-btn translated-pill"
+                            onclick="downloadTranscriptExport(${recordingId}, '${item.fmt}', 'translated', '${selectedLang}', this)"
+                            title="${item.label} (${escapeTranslationHtml(selectedLangName)}) indir">
+                        <i class="fas fa-download" style="font-size:0.6rem;"></i> ${escapeTranslationHtml(selectedLangName)}
+                    </button>
+                    <button type="button" class="export-pill-btn bilingual-pill"
+                            onclick="downloadTranscriptExport(${recordingId}, '${item.fmt}', 'bilingual', '${selectedLang}', this)"
+                            title="${item.label} (Orijinal + ${escapeTranslationHtml(selectedLangName)} yan yana) indir">
+                        İki Dil
+                    </button>
+                ` : '';
+
+                return `
+                    <div class="export-format-row">
+                        <div class="export-format-meta">
+                            <span class="export-format-badge" style="background:${item.bg}; color:${item.color};">${item.label}</span>
+                            <span style="font-size:0.77rem; font-weight:700; color:var(--bg-dark); white-space:nowrap;">${item.desc}</span>
+                        </div>
+                        <div class="export-action-group">
+                            ${origBtn}
+                            ${trBtns}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const footerHtml = !selectedLang
+                ? `<div class="export-footer-hint"><i class="fas fa-info-circle" style="color:var(--primary-dark); margin-right:4px;"></i>Çevrilmiş versiyonu da indirmek için önce <strong>Çevir</strong> butonundan bir dil seçin.</div>`
+                : '';
+
+            container.innerHTML = `
+                <div class="export-dropdown-header">
+                    <span style="font-size:0.76rem; font-weight:800; color:var(--bg-dark); display:flex; align-items:center; gap:6px;">
+                        <i class="fas fa-file-export" style="color:var(--primary-dark);"></i> Transkripti İndir
+                    </span>
+                    ${langSelectHtml}
+                </div>
+                <div class="export-format-list">${rowsHtml}</div>
+                ${footerHtml}
+            `;
+        }
+
+        async function downloadTranscriptExport(recordingId, fmt, mode, langCode, btnEl) {
+            const origHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i>`;
+            }
+
+            try {
+                const params = new URLSearchParams({ format: fmt, mode: mode });
+                if (langCode) params.set('lang', langCode);
+
+                const res = await fetch(`${API}/export/${recordingId}?${params.toString()}`);
+                if (!res.ok) {
+                    let errMsg = "Dosya indirilemedi.";
+                    try {
+                        const errData = await res.json();
+                        errMsg = errData.detail || errMsg;
+                    } catch (_) {}
+                    showToast(errMsg, "error");
+                    return;
+                }
+
+                const blob = await res.blob();
+                const cd = res.headers.get('Content-Disposition') || '';
+                let filename = `transkript_${recordingId}.${fmt}`;
+                const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
+                const asciiMatch = cd.match(/filename="([^"]+)"/i);
+                if (utf8Match && utf8Match[1]) {
+                    filename = decodeURIComponent(utf8Match[1]);
+                } else if (asciiMatch && asciiMatch[1]) {
+                    filename = asciiMatch[1];
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                showToast(`${fmt.toUpperCase()} dosyası indirildi!`, "success");
+            } catch (err) {
+                console.error("İndirme hatası:", err);
+                showToast("Dosya indirilirken sunucuya ulaşılamadı.", "error");
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = origHtml;
+                }
+            }
+        }
 
         // --- YERİNDE KONUŞMACI TANIMLAMA (IN-PLACE) ---
         function showInPlaceEnroll(segmentId, currentLabel) {
@@ -1693,7 +3237,21 @@
             }
         }
 
+        function renderPeopleSubtabs(activeTab) {
+            return `
+                <div class="people-subtabs">
+                    <button type="button" class="people-subtab-btn ${activeTab === 'speakers' ? 'active' : ''}" onclick="loadSpeakers()">
+                        <i class="fas fa-user-friends"></i> Kayıtlı Kişiler
+                    </button>
+                    <button type="button" class="people-subtab-btn ${activeTab === 'identify' ? 'active' : ''}" onclick="loadIdentification()">
+                        <i class="fas fa-user-secret"></i> Ses Kimliklendirme
+                    </button>
+                </div>
+            `;
+        }
+
         async function loadSpeakers() {
+            document.body.classList.remove('hub-mode');
             setActiveNav('navSpeakers');
             const view = document.getElementById('dynamicView');
             view.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Konuşmacı Portföyü Hazırlanıyor...</div>';
@@ -1704,6 +3262,7 @@
 
                 view.innerHTML = `
                     <div style="animation: fadeIn 0.4s ease-out; padding-bottom: 2rem;">
+                        ${renderPeopleSubtabs('speakers')}
                         <div class="page-header" style="margin-bottom: 2.5rem; display: flex; justify-content: space-between; align-items: flex-end;">
                             <div class="page-title">
                                 <h1 style="font-size: 1.8rem; font-weight: 900; color: var(--bg-dark); letter-spacing: -1px;">Konuşmacı Kütüphanesi</h1>
@@ -1907,9 +3466,209 @@
             }
         }
 
+        let studioVideoCollapsedByRecording = {};
+        let subtitleStateByRecording = {};
+
+        function getSubtitleState(recordingId) {
+            if (!subtitleStateByRecording[recordingId]) {
+                subtitleStateByRecording[recordingId] = {
+                    mode: 'original',
+                    lang: null,
+                    showSpeaker: true
+                };
+            }
+            return subtitleStateByRecording[recordingId];
+        }
+
+        function getEffectiveSubtitleLang(recordingId) {
+            const trState = translationStateByRecording[recordingId] || {};
+            const cached = trState.availableLangs || [];
+            return trState.lang || exportLangByRecording[recordingId] || cached[0] || null;
+        }
+
+        function renderSubtitleControls(recordingId) {
+            const bar = document.getElementById(`subtitleCcBar-${recordingId}`);
+            if (!bar) return;
+
+            const subState = getSubtitleState(recordingId);
+            const trState = translationStateByRecording[recordingId] || {};
+            const availLang = getEffectiveSubtitleLang(recordingId);
+            const langName = availLang
+                ? (availLang === trState.lang && trState.langName ? trState.langName : getLanguageDisplayName(availLang))
+                : null;
+
+            // Eğer çeviri/iki dil seçili ama dil artık yoksa orijinale dön
+            if ((subState.mode === 'translated' || subState.mode === 'bilingual') && !availLang) {
+                subState.mode = 'original';
+                subState.lang = null;
+            }
+
+            const trButtonsHtml = availLang ? `
+                <button type="button" class="subtitle-cc-btn ${subState.mode === 'translated' && subState.lang === availLang ? 'active' : ''}"
+                        onclick="setVideoSubtitleMode(${recordingId}, 'translated', '${availLang}')"
+                        title="${escapeTranslationHtml(langName)} altyazı">
+                    ${escapeTranslationHtml(langName)}
+                </button>
+                <button type="button" class="subtitle-cc-btn ${subState.mode === 'bilingual' && subState.lang === availLang ? 'active' : ''}"
+                        onclick="setVideoSubtitleMode(${recordingId}, 'bilingual', '${availLang}')"
+                        title="Üstte orijinal, altta ${escapeTranslationHtml(langName)} altyazı">
+                    İki Dil
+                </button>
+            ` : '';
+
+            bar.innerHTML = `
+                <div class="subtitle-cc-group">
+                    <span class="subtitle-cc-label"><i class="fas fa-closed-captioning" style="color:var(--primary); font-size:0.82rem;"></i> CC</span>
+                    <button type="button" class="subtitle-cc-btn ${subState.mode === 'off' ? 'active' : ''}"
+                            onclick="setVideoSubtitleMode(${recordingId}, 'off', null)">
+                        Kapalı
+                    </button>
+                    <button type="button" class="subtitle-cc-btn ${subState.mode === 'original' ? 'active' : ''}"
+                            onclick="setVideoSubtitleMode(${recordingId}, 'original', null)">
+                        Orijinal
+                    </button>
+                    ${trButtonsHtml}
+                </div>
+                <button type="button" class="subtitle-cc-btn speaker-toggle ${subState.showSpeaker ? 'active' : ''}"
+                        onclick="toggleSubtitleSpeaker(${recordingId})"
+                        title="Altyazıda konuşmacı adını göster/gizle">
+                    <i class="fas fa-user" style="font-size:0.62rem;"></i> İsim
+                </button>
+            `;
+        }
+
+        function applySubtitleTrackToVideo(recordingId) {
+            const videoEl = document.getElementById('mainAudioPlayer');
+            if (!videoEl || videoEl.tagName !== 'VIDEO') return;
+
+            const subState = getSubtitleState(recordingId);
+
+            // Mevcut track'leri kapat ve temizle
+            Array.from(videoEl.textTracks || []).forEach(t => { t.mode = 'disabled'; });
+            videoEl.querySelectorAll('track').forEach(t => t.remove());
+
+            if (subState.mode === 'off') return;
+
+            const params = new URLSearchParams({
+                mode: subState.mode,
+                show_speaker: subState.showSpeaker ? 'true' : 'false',
+                _t: String(Date.now())
+            });
+            if (subState.mode !== 'original' && subState.lang) {
+                params.set('lang', subState.lang);
+            }
+
+            const trackEl = document.createElement('track');
+            trackEl.kind = 'subtitles';
+            trackEl.label = subState.mode === 'original'
+                ? 'Orijinal'
+                : (subState.mode === 'bilingual' ? 'İki Dil' : getLanguageDisplayName(subState.lang || 'tr'));
+            trackEl.srclang = subState.lang || 'tr';
+            trackEl.default = true;
+            trackEl.src = `${API}/subtitles/${recordingId}.vtt?${params.toString()}`;
+
+            trackEl.addEventListener('load', () => {
+                if (trackEl.track) trackEl.track.mode = 'showing';
+            });
+
+            videoEl.appendChild(trackEl);
+            if (trackEl.track) {
+                trackEl.track.mode = 'showing';
+            }
+        }
+
+        function setVideoSubtitleMode(recordingId, mode, langCode) {
+            const subState = getSubtitleState(recordingId);
+            subState.mode = mode;
+            subState.lang = langCode || null;
+            renderSubtitleControls(recordingId);
+            applySubtitleTrackToVideo(recordingId);
+        }
+
+        function toggleSubtitleSpeaker(recordingId) {
+            const subState = getSubtitleState(recordingId);
+            subState.showSpeaker = !subState.showSpeaker;
+            renderSubtitleControls(recordingId);
+            if (subState.mode !== 'off') {
+                applySubtitleTrackToVideo(recordingId);
+            }
+        }
+
+        async function initVideoSubtitles(recordingId, hasSegments) {
+            const bar = document.getElementById(`subtitleCcBar-${recordingId}`);
+            if (!bar) return;
+            if (!hasSegments) {
+                bar.style.display = 'none';
+                return;
+            }
+            const availLang = getEffectiveSubtitleLang(recordingId);
+            if (availLang && globalTranslationLanguages.length === 0) {
+                await ensureTranslationLanguagesLoaded();
+            }
+            renderSubtitleControls(recordingId);
+            applySubtitleTrackToVideo(recordingId);
+        }
+
+        function toggleStudioVideo(recordingId) {
+            const studioGrid = document.getElementById(`videoSplitStudio-${recordingId}`);
+            const btn = document.getElementById(`studioVideoToggle-${recordingId}`);
+            if (!studioGrid) return;
+
+            const willCollapse = !studioGrid.classList.contains('video-hidden');
+            studioVideoCollapsedByRecording[recordingId] = willCollapse;
+            studioGrid.classList.toggle('video-hidden', willCollapse);
+
+            if (willCollapse) {
+                const videoEl = document.getElementById('mainAudioPlayer');
+                if (videoEl && videoEl.tagName === 'VIDEO' && !videoEl.paused) {
+                    videoEl.pause();
+                }
+            }
+
+            if (btn) {
+                btn.innerHTML = willCollapse
+                    ? `<i class="fas fa-video" style="color:var(--primary-dark);"></i> Videoyu Göster`
+                    : `<i class="fas fa-eye-slash" style="color:var(--primary-dark);"></i> Videoyu Gizle`;
+            }
+        }
+
+        function bindLiveTranscriptSync() {
+            const player = document.getElementById('mainAudioPlayer');
+            if (!player || player.dataset.syncBound === '1') return;
+            player.dataset.syncBound = '1';
+
+            let lastActiveEl = null;
+            player.addEventListener('timeupdate', () => {
+                const t = player.currentTime;
+                const items = document.querySelectorAll('#transcriptSegmentsList .segment-item[data-start]');
+                let matched = null;
+                for (const item of items) {
+                    const s = parseFloat(item.dataset.start);
+                    const e = parseFloat(item.dataset.end);
+                    if (!isNaN(s) && !isNaN(e) && t >= s && t <= e) {
+                        matched = item;
+                        break;
+                    }
+                }
+                if (lastActiveEl !== matched) {
+                    if (lastActiveEl) lastActiveEl.classList.remove('is-active-playing');
+                    if (matched) matched.classList.add('is-active-playing');
+                    lastActiveEl = matched;
+                }
+            });
+        }
+
         function playSegment(segmentId, start, end, btnElement) {
             const player = document.getElementById('mainAudioPlayer');
             if (!player) return;
+
+            // Stüdyo videosu gizliyse kesit oynatılırken otomatik aç
+            if (player.tagName === 'VIDEO' && currentRecordingId) {
+                const studioGrid = document.getElementById(`videoSplitStudio-${currentRecordingId}`);
+                if (studioGrid && studioGrid.classList.contains('video-hidden')) {
+                    toggleStudioVideo(currentRecordingId);
+                }
+            }
 
             // Stop any existing segment stop timeout
             if (segmentPlayTimeout) {
@@ -1929,9 +3688,20 @@
             // Başka bir kesit çalıyorsa, onun butonunu eski haline döndür.
             resetPlayButton(currentlyPlayingBtn);
 
-            // Seek and play
-            player.currentTime = start;
-            player.play();
+            const startPlayback = () => {
+                player.currentTime = start;
+                const playPromise = player.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {});
+                }
+            };
+
+            if (player.readyState >= 1) {
+                startPlayback();
+            } else {
+                player.addEventListener('loadedmetadata', startPlayback, { once: true });
+                player.load();
+            }
 
             currentlyPlayingSegmentId = segmentId;
             currentlyPlayingBtn = btnElement || null;
@@ -1940,7 +3710,7 @@
             }
 
             // Set timeout to pause when segment ends
-            const durationMs = (end - start) * 1000;
+            const durationMs = Math.max(200, (end - start) * 1000);
             segmentPlayTimeout = setTimeout(() => {
                 player.pause();
                 resetPlayButton(currentlyPlayingBtn);
@@ -2092,6 +3862,20 @@
                 const ai_results = currentAiResults;
                 console.log("DB'den gelen hazır analizler:", Object.keys(currentAiResults));
 
+                // Önbellekte hazır olan çeviri dillerini kaydet (varsa aktif çeviri durumunu koru)
+                if (!translationStateByRecording[id]) {
+                    translationStateByRecording[id] = {
+                        lang: null,
+                        langName: '',
+                        map: {},
+                        availableLangs: data.available_translation_langs || []
+                    };
+                } else {
+                    translationStateByRecording[id].availableLangs = data.available_translation_langs || translationStateByRecording[id].availableLangs || [];
+                }
+                const activeTranslation = translationStateByRecording[id];
+                const hasActiveTranslation = !!activeTranslation.lang;
+
                 let segmentsHtml = data.segments.map((seg, idx) => {
                     const verifiedName = seg.verified_person_name;
                     const autoName = seg.auto_person_name;
@@ -2222,7 +4006,7 @@
                     const rawSpeaker = seg.speaker && seg.speaker.includes("SPEAKER_") ? seg.speaker.replace("SPEAKER_", "S") : "";
 
                     return `
-                        <div class="segment-item" style="padding: 1rem 1.5rem; align-items: flex-start; gap: 20px; display: flex; justify-content: space-between;">
+                        <div class="segment-item" data-start="${seg.start}" data-end="${seg.end}" style="padding: 1rem 1.5rem; align-items: flex-start; gap: 20px; display: flex; justify-content: space-between;">
                             <div id="speaker-box-${seg.id}" 
                                  data-verified="${verifiedName || ''}" 
                                  data-auto="${autoName || ''}" 
@@ -2248,7 +4032,10 @@
                                         ${formatTime(seg.start)} - ${formatTime(seg.end)}
                                     </span>
                                 </div>
-                                <p class="segment-text" style="font-size:0.95rem; line-height:1.6; color:#1e293b;">${seg.text}</p>
+                                <div class="segment-text-grid ${hasActiveTranslation ? 'has-translation' : ''}" data-seg-id="${seg.id}">
+                                    <p class="segment-text" style="font-size:0.95rem; line-height:1.6; color:#1e293b; margin:0;">${seg.text}</p>
+                                    <p class="segment-translation-col">${hasActiveTranslation ? escapeTranslationHtml(activeTranslation.map[String(seg.id)] ?? activeTranslation.map[seg.id] ?? '') : ''}</p>
+                                </div>
                             </div>
                             <div style="align-self: flex-start; padding-left: 10px; padding-top: 5px;">
                                 <button id="play-btn-${seg.id}" onclick="playSegment(${seg.id}, ${seg.start}, ${seg.end}, this)"
@@ -2263,7 +4050,10 @@
                     `;
                 }).join('');
 
-                if (silent) {
+                const isFailed = data.status === 'failed' || data.transcription_status === 'failed';
+                const hasNewlyArrivedSegments = data.segments.length > 0 && !document.getElementById(`speaker-box-${data.segments[0].id}`);
+
+                if (silent && !hasNewlyArrivedSegments && !isFailed) {
                     data.segments.forEach(seg => {
                         const speakerBox = document.getElementById(`speaker-box-${seg.id}`);
                         if (speakerBox) {
@@ -2299,7 +4089,7 @@
                     // iş bitse bile MAX_POLL_ATTEMPTS'e kadar (dakikalarca) takılı kalıyordu.
                     const stillPendingAutoScan = data.segments.some(seg => !seg.verification_status || seg.verification_status === 'processing');
                     const stillScanning = data.auto_scan_status === 'processing' || data.identification_status === 'processing';
-                    const stillIngesting = data.status !== 'completed';
+                    const stillIngesting = data.status !== 'completed' && data.status !== 'failed';
                     const stillSummarizing = data.summary_status === 'processing';
 
                     if (!stillIngesting && !stillPendingAutoScan && !globalAutoScanActive && !stillScanning && !stillSummarizing) {
@@ -2314,11 +4104,13 @@
                 }
 
                 const isAutoScanActive = globalAutoScanActive;
-                const isIngestionRunning = data.status !== 'completed';
+                const isIngestionRunning = data.status !== 'completed' && !isFailed;
 
                 let badgeHtml = "";
-                if (isIngestionRunning) {
-                    badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-spinner fa-spin"></i> Dosya İşleniyor...</span>`;
+                if (isFailed) {
+                    badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #fee2e2; color: #b91c1c; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-exclamation-triangle"></i> İşlem Başarısız</span>`;
+                } else if (isIngestionRunning) {
+                    badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-spinner fa-spin"></i> Modal GPU İşliyor...</span>`;
                 } else if (isAutoScanActive) {
                     badgeHtml = `<span style="font-size: 0.65rem; font-weight: 800; background: #fffbeb; color: #b45309; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; animation: pulse 1.5s infinite;"><i class="fas fa-fingerprint fa-spin"></i> Yapay Zeka Eşleştiriyor...</span>`;
                 } else {
@@ -2327,11 +4119,150 @@
 
                 const statusBadge = `<span id="loader-badge-${id}">${badgeHtml}</span>`;
 
+                if (data.segments.length === 0) {
+                    if (isFailed) {
+                        segmentsHtml = `<div style="padding:3rem 2rem; text-align:center; color:#b91c1c; font-weight:700;"><i class="fas fa-exclamation-circle" style="font-size:2rem; margin-bottom:10px; display:block;"></i>Transkripsiyon sırasında bir hata oluştu. Backend terminal loglarını kontrol edin.</div>`;
+                    } else if (isIngestionRunning) {
+                        segmentsHtml = `<div style="padding:3rem 2rem; text-align:center; color:#b45309; font-weight:700;"><i class="fas fa-circle-notch fa-spin" style="font-size:2rem; margin-bottom:12px; display:block;"></i>Ses dosyası Modal GPU (WhisperX + Pyannote) üzerinde işleniyor...<div style="font-size:0.8rem; font-weight:500; color:#64748b; margin-top:6px;">İşlem tamamlandığında transkript burada otomatik olarak görünecektir.</div></div>`;
+                    }
+                }
 
 
-                const animationStyle = silent ? "" : "animation: fadeIn 0.3s ease-out;";
-                content.innerHTML = `
-                    <div style="${animationStyle}">
+
+                const hasVideo = !!(data.has_video && data.video_url);
+                const isStudioCollapsed = !!studioVideoCollapsedByRecording[id];
+
+                const aiButtonsInnerHtml = `
+                    <span id="summary-badge-${id}">${renderSummaryBadge(data.summary_status)}</span>
+                    <div style="display:flex; gap:7px; flex-wrap: wrap;">
+                        <button class="ai-btn" onclick="runAI('summary_general', event)">
+                            <i class="fas fa-file-alt"></i> Genel Özet <span id="ai-status-summary_general-${id}">${renderAiBtnStatus(ai_results.summary_general, data.summary_status)}</span>
+                        </button>
+                        <button class="ai-btn" onclick="runAI('summary_topic', event)">
+                            <i class="fas fa-sitemap"></i> Konu Bazlı Özet <span id="ai-status-summary_topic-${id}">${renderAiBtnStatus(ai_results.summary_topic, data.summary_status)}</span>
+                        </button>
+                        <button class="ai-btn" onclick="runAI('risk_assessment', event)">
+                            <i class="fas fa-exclamation-triangle"></i> Risk & Önlem <span id="ai-status-risk_assessment-${id}">${renderAiBtnStatus(ai_results.risk_assessment, data.summary_status)}</span>
+                        </button>
+                        <button class="ai-btn" onclick="runAI('terms', event)">
+                            <i class="fas fa-book"></i> Kavramlar & Terimler <span id="ai-status-terms-${id}">${renderAiBtnStatus(ai_results.terms, data.summary_status)}</span>
+                        </button>
+                        <button class="ai-btn" onclick="runAI('decisions', event)">
+                            <i class="fas fa-gavel"></i> Kararlar <span id="ai-status-decisions-${id}">${renderAiBtnStatus(ai_results.decisions, data.summary_status)}</span>
+                        </button>
+                        <button class="ai-btn" onclick="runAI('actions', event)">
+                            <i class="fas fa-list-check"></i> Aksiyonlar <span id="ai-status-actions-${id}">${renderAiBtnStatus(ai_results.actions, data.summary_status)}</span>
+                        </button>
+                        <button class="ai-btn" onclick="runAI('open_questions', event)">
+                            <i class="fas fa-circle-question"></i> Açık Sorular <span id="ai-status-open_questions-${id}">${renderAiBtnStatus(ai_results.open_questions, data.summary_status)}</span>
+                        </button>
+                    </div>
+                `;
+
+                const transcriptBoxHtml = `
+                    <!-- TRANSCRIPT BOX -->
+                    <div style="background:white; border:1px solid var(--border); border-radius:24px; overflow:visible; box-shadow: 0 10px 30px rgba(0,0,0,0.03); animation: fadeIn 0.4s ease-out;">
+                        <div style="padding:0.8rem 1.35rem; border-bottom:1px solid var(--border); font-weight:800; font-size:0.85rem; color:var(--bg-dark); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <span><i class="fas fa-align-left" style="color:var(--primary); margin-right:8px;"></i> TRANSKRİPT AKIŞI</span>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                ${data.segments.length > 0 ? `
+                                <div class="translate-wrapper">
+                                    <button type="button" id="translate-btn-${id}" class="translate-trigger-btn ${hasActiveTranslation ? 'active' : ''}" onclick="toggleTranslateDropdown(${id}, event)">
+                                        ${hasActiveTranslation
+                                            ? `<i class="fas fa-language"></i> ${escapeTranslationHtml(activeTranslation.langName)} <i class="fas fa-chevron-down" style="font-size:0.65rem; opacity:0.8;"></i>`
+                                            : `<i class="fas fa-language" style="color:var(--primary-dark);"></i> Çevir <i class="fas fa-chevron-down" style="font-size:0.65rem; opacity:0.6;"></i>`
+                                        }
+                                    </button>
+                                    <button type="button" id="translate-clear-${id}" class="translate-clear-btn" style="display:${hasActiveTranslation ? 'inline-flex' : 'none'};" onclick="clearRecordingTranslation(${id}, event)" title="Çeviriyi kapat (Orijinal görünüm)">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                    <div id="translate-dropdown-${id}" class="translate-dropdown" onclick="event.stopPropagation()">
+                                        <div class="translate-search-box" style="position:relative;">
+                                            <i class="fas fa-search" style="position:absolute; left:20px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:0.75rem;"></i>
+                                            <input type="text" id="translate-search-${id}" placeholder="Dil ara... (133 dil)" oninput="renderTranslateLangOptions(${id}, this.value)">
+                                        </div>
+                                        <div id="translate-lang-list-${id}" class="translate-lang-list"></div>
+                                    </div>
+                                </div>
+                                <div class="export-wrapper">
+                                    <button type="button" id="export-btn-${id}" class="export-trigger-btn" onclick="toggleExportDropdown(${id}, event)">
+                                        <i class="fas fa-download" style="color:var(--primary-dark);"></i> İndir <i class="fas fa-chevron-down" style="font-size:0.65rem; opacity:0.6;"></i>
+                                    </button>
+                                    <div id="export-dropdown-${id}" class="export-dropdown" onclick="event.stopPropagation()"></div>
+                                </div>
+                                ` : ''}
+                                <span style="font-size:0.7rem; color:var(--text-light); font-weight:600;">${data.segments.length} Segment</span>
+                            </div>
+                        </div>
+                        <div id="translate-cols-bar-${id}" class="translate-columns-bar ${hasActiveTranslation ? 'visible' : ''}">
+                            <span><i class="fas fa-file-alt" style="margin-right:5px;"></i> Orijinal</span>
+                            <span id="translate-cols-lang-${id}"><i class="fas fa-language" style="margin-right:5px; color:var(--primary-dark);"></i> Çeviri (${escapeTranslationHtml(activeTranslation.langName || '')})</span>
+                        </div>
+                        <div id="transcriptSegmentsList" style="max-height: ${hasVideo ? 'calc(100vh - 195px)' : 'calc(100vh - 280px)'}; overflow-y: auto; padding: 0.5rem 0; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;">${segmentsHtml}</div>
+                    </div>
+                `;
+
+                const mainLayoutHtml = hasVideo
+                    ? `
+                        <!-- ÜST BAŞLIK ÇUBUĞU -->
+                        <div style="background:white; border:1px solid var(--border); border-radius:20px; padding:0.85rem 1.35rem; margin-bottom:1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display:flex; justify-content:space-between; align-items:center; gap:16px;">
+                            <div style="display:flex; align-items:center; gap:10px; min-width: 0; flex: 1;">
+                                <h2 style="font-size:1.08rem; font-weight:800; margin:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${data.file_name}</h2>
+                                ${statusBadge}
+                            </div>
+                            <button type="button" id="studioVideoToggle-${id}" class="video-studio-toggle" onclick="toggleStudioVideo(${id})">
+                                ${isStudioCollapsed
+                                    ? `<i class="fas fa-video" style="color:var(--primary-dark);"></i> Videoyu Göster`
+                                    : `<i class="fas fa-eye-slash" style="color:var(--primary-dark);"></i> Videoyu Gizle`}
+                            </button>
+                        </div>
+
+                        <!-- 2 SÜTUNLU İZLEME STÜDYOSU (SOL: VİDEO + AI | SAĞ: AKAN TRANSKRİPT) -->
+                        <div id="videoSplitStudio-${id}" class="video-split-studio ${isStudioCollapsed ? 'video-hidden' : ''}">
+                            <div class="video-studio-left">
+                                <div class="video-studio-player-box">
+                                    <video id="mainAudioPlayer" controls preload="metadata" playsinline crossorigin="anonymous">
+                                        <source src="${API}${data.video_url}">
+                                        Tarayıcınız bu video formatını desteklemiyor.
+                                    </video>
+                                    ${data.segments.length > 0 ? `<div id="subtitleCcBar-${id}" class="subtitle-cc-bar"></div>` : ''}
+                                </div>
+                                <div class="video-studio-ai-card">
+                                    <div class="video-studio-ai-title">
+                                        <span><i class="fas fa-wand-magic-sparkles" style="color:var(--primary-dark); margin-right:5px;"></i> AI Analizler</span>
+                                        <span id="summary-badge-${id}">${renderSummaryBadge(data.summary_status)}</span>
+                                    </div>
+                                    <div style="display:flex; gap:7px; flex-wrap: wrap;">
+                                        <button class="ai-btn" onclick="runAI('summary_general', event)">
+                                            <i class="fas fa-file-alt"></i> Genel Özet <span id="ai-status-summary_general-${id}">${renderAiBtnStatus(ai_results.summary_general, data.summary_status)}</span>
+                                        </button>
+                                        <button class="ai-btn" onclick="runAI('summary_topic', event)">
+                                            <i class="fas fa-sitemap"></i> Konu Bazlı Özet <span id="ai-status-summary_topic-${id}">${renderAiBtnStatus(ai_results.summary_topic, data.summary_status)}</span>
+                                        </button>
+                                        <button class="ai-btn" onclick="runAI('risk_assessment', event)">
+                                            <i class="fas fa-exclamation-triangle"></i> Risk & Önlem <span id="ai-status-risk_assessment-${id}">${renderAiBtnStatus(ai_results.risk_assessment, data.summary_status)}</span>
+                                        </button>
+                                        <button class="ai-btn" onclick="runAI('terms', event)">
+                                            <i class="fas fa-book"></i> Kavramlar & Terimler <span id="ai-status-terms-${id}">${renderAiBtnStatus(ai_results.terms, data.summary_status)}</span>
+                                        </button>
+                                        <button class="ai-btn" onclick="runAI('decisions', event)">
+                                            <i class="fas fa-gavel"></i> Kararlar <span id="ai-status-decisions-${id}">${renderAiBtnStatus(ai_results.decisions, data.summary_status)}</span>
+                                        </button>
+                                        <button class="ai-btn" onclick="runAI('actions', event)">
+                                            <i class="fas fa-list-check"></i> Aksiyonlar <span id="ai-status-actions-${id}">${renderAiBtnStatus(ai_results.actions, data.summary_status)}</span>
+                                        </button>
+                                        <button class="ai-btn" onclick="runAI('open_questions', event)">
+                                            <i class="fas fa-circle-question"></i> Açık Sorular <span id="ai-status-open_questions-${id}">${renderAiBtnStatus(ai_results.open_questions, data.summary_status)}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="video-studio-right">
+                                ${transcriptBoxHtml}
+                            </div>
+                        </div>
+                    `
+                    : `
                         <!-- HEADER & PLAYER (Daha Dar) -->
                         <div style="background:white; border:1px solid var(--border); border-radius:24px; padding:1rem 1.5rem; margin-bottom:1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:40px;">
@@ -2345,44 +4276,18 @@
                             </div>
                         </div>
 
-
-
                         <!-- AI ACTION BUTTONS -->
                         <div style="display:flex; align-items:center; gap:10px; margin-bottom:1.5rem; animation: fadeIn 0.5s ease-out; flex-wrap: wrap;">
-                            <span id="summary-badge-${id}">${renderSummaryBadge(data.summary_status)}</span>
-                            <div style="display:flex; gap:8px; flex-wrap: wrap;">
-                            <button class="ai-btn" onclick="runAI('summary_general', event)">
-                                <i class="fas fa-file-alt"></i> Genel Özet <span id="ai-status-summary_general-${id}">${renderAiBtnStatus(ai_results.summary_general, data.summary_status)}</span>
-                            </button>
-                            <button class="ai-btn" onclick="runAI('summary_topic', event)">
-                                <i class="fas fa-sitemap"></i> Konu Bazlı Özet <span id="ai-status-summary_topic-${id}">${renderAiBtnStatus(ai_results.summary_topic, data.summary_status)}</span>
-                            </button>
-                            <button class="ai-btn" onclick="runAI('risk_assessment', event)">
-                                <i class="fas fa-exclamation-triangle"></i> Risk & Önlem <span id="ai-status-risk_assessment-${id}">${renderAiBtnStatus(ai_results.risk_assessment, data.summary_status)}</span>
-                            </button>
-                            <button class="ai-btn" onclick="runAI('terms', event)">
-                                <i class="fas fa-book"></i> Kavramlar & Terimler <span id="ai-status-terms-${id}">${renderAiBtnStatus(ai_results.terms, data.summary_status)}</span>
-                            </button>
-                            <button class="ai-btn" onclick="runAI('decisions', event)">
-                                <i class="fas fa-gavel"></i> Kararlar <span id="ai-status-decisions-${id}">${renderAiBtnStatus(ai_results.decisions, data.summary_status)}</span>
-                            </button>
-                            <button class="ai-btn" onclick="runAI('actions', event)">
-                                <i class="fas fa-list-check"></i> Aksiyonlar <span id="ai-status-actions-${id}">${renderAiBtnStatus(ai_results.actions, data.summary_status)}</span>
-                            </button>
-                            <button class="ai-btn" onclick="runAI('open_questions', event)">
-                                <i class="fas fa-circle-question"></i> Açık Sorular <span id="ai-status-open_questions-${id}">${renderAiBtnStatus(ai_results.open_questions, data.summary_status)}</span>
-                            </button>
-                            </div>
+                            ${aiButtonsInnerHtml}
                         </div>
 
-                        <!-- TRANSCRIPT BOX (FULL WIDTH) -->
-                        <div style="background:white; border:1px solid var(--border); border-radius:28px; overflow:hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.03); animation: fadeIn 0.4s ease-out;">
-                            <div style="padding:0.8rem 1.5rem; border-bottom:1px solid var(--border); font-weight:800; font-size:0.85rem; color:var(--bg-dark); display:flex; align-items:center; justify-content:space-between;">
-                                <span><i class="fas fa-align-left" style="color:var(--primary); margin-right:8px;"></i> TRANSKRİPT AKIŞI</span>
-                                <span style="font-size:0.7rem; color:var(--text-light); font-weight:600;">${data.segments.length} Segment</span>
-                            </div>
-                            <div id="transcriptSegmentsList" style="max-height: calc(100vh - 280px); overflow-y: auto; padding: 0.5rem 0;">${segmentsHtml}</div>
-                        </div>
+                        ${transcriptBoxHtml}
+                    `;
+
+                const animationStyle = silent ? "" : "animation: fadeIn 0.3s ease-out;";
+                content.innerHTML = `
+                    <div style="${animationStyle}">
+                        ${mainLayoutHtml}
 
                         <!-- FLOATING AI CHAT WIDGET (SAĞ ALT) -->
                         <div id="aiChatWidget" style="position: fixed; bottom: 30px; right: 30px; z-index: 9999; display: flex; flex-direction: column; align-items: flex-end; gap: 15px;">
@@ -2429,6 +4334,10 @@
                 // Chat penceresi az önce DOM'a sıfırdan basıldı (varsayılan karşılama
                 // mesajıyla) — bu kayıt için hafızada birikmiş bir geçmiş varsa üzerine yaz.
                 renderChatMessagesFromHistory(id);
+                bindLiveTranscriptSync();
+                if (hasVideo) {
+                    initVideoSubtitles(id, data.segments.length > 0);
+                }
 
                 // Segment seviyesi: null veya processing varsa polling gerekli
                 const hasPendingAutoScan = data.segments.some(seg => !seg.verification_status || seg.verification_status === 'processing');
@@ -2444,7 +4353,7 @@
                 } else {
                     stopBackgroundAutoScanPolling();
                     const finalBadge = document.getElementById(`loader-badge-${id}`);
-                    if (finalBadge) {
+                    if (finalBadge && !isFailed) {
                         finalBadge.innerHTML = `<span style="font-size: 0.65rem; font-weight: 800; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-check-circle"></i> Kütüphanede</span>`;
                     }
                 }
@@ -2453,23 +4362,28 @@
 
         // --- SESİ KİMLİKLENDİR SAYFASI ---
         async function loadIdentification() {
-            setActiveNav('navIdentify');
+            document.body.classList.remove('hub-mode');
+            setActiveNav('navSpeakers');
             const view = document.getElementById('dynamicView');
             view.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Tanımlanmamış Sesler Yükleniyor...</div>';
 
             try {
-                const res = await fetch(`${API}/unidentified-segments`);
+                const res = await fetch(`${API}/unidentified-segments${wsQueryParam()}`);
                 const data = await res.json();
                 const groups = data.groups || [];
                 const persons = data.persons || [];
+                updateSidebarIdentifyBadge(groups.length);
 
                 if (groups.length === 0) {
                     view.innerHTML = `
-                        <div style="animation: fadeIn 0.5s; max-width:800px; margin:3rem auto; text-align:center; padding:4rem;">
-                            <i class="fas fa-check-circle" style="font-size:5rem; color:#10b981; margin-bottom:2rem;"></i>
-                            <h2 style="font-weight:900; color:var(--bg-dark); margin-bottom:1rem; font-size:1.8rem;">Tüm Sesler Tanımlanmış!</h2>
-                            <p style="color:var(--text-light); font-size:1.1rem;">Sistemde tanımlanmamış ses bulunmuyor.</p>
-                            <button onclick="loadRecords()" style="margin-top:2rem; background:var(--bg-dark); color:white; border:none; padding:14px 30px; border-radius:16px; font-weight:700; cursor:pointer; font-size:0.9rem;">Kayıtlara Dön</button>
+                        <div style="animation: fadeIn 0.5s; max-width:900px; margin:0 auto;">
+                            ${renderPeopleSubtabs('identify')}
+                            <div style="text-align:center; padding:4rem 2rem; background:#ffffff; border-radius:26px; border:1px solid var(--border);">
+                                <i class="fas fa-check-circle" style="font-size:4.2rem; color:#10b981; margin-bottom:1.5rem;"></i>
+                                <h2 style="font-weight:900; color:var(--bg-dark); margin-bottom:0.8rem; font-size:1.6rem;">Tüm Sesler Tanımlanmış!</h2>
+                                <p style="color:var(--text-light); font-size:0.95rem;">Bu ortamda onay bekleyen tanımlanmamış ses bulunmuyor.</p>
+                                <button onclick="loadRecords()" style="margin-top:1.8rem; background:var(--bg-dark); color:white; border:none; padding:12px 26px; border-radius:14px; font-weight:700; cursor:pointer; font-size:0.85rem;">Toplantılara Dön</button>
+                            </div>
                         </div>`;
                     return;
                 }
@@ -2533,6 +4447,7 @@
 
                 view.innerHTML = `
                     <div style="animation:fadeIn 0.5s ease-out; max-width:900px; margin:0 auto; padding-bottom:3rem;">
+                        ${renderPeopleSubtabs('identify')}
                         <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2.5rem;">
                             <div>
                                 <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
@@ -2563,9 +4478,767 @@
             }, 150);
         }
 
+        // =========================================================================
+        // KURUMSAL DEPARTMAN / ORTAM YÖNETİMİ (HUB + SLACK/NOTION YAN PANEL)
+        // =========================================================================
+        let workspacesCache = [];
+        let activeWorkspaceId = Number(localStorage.getItem('meetrecall_active_workspace_id')) || null;
+        let wsFormMembers = [];
+        let wsEditingId = null;
 
+        function getActiveWorkspace() {
+            if (!activeWorkspaceId) return null;
+            return workspacesCache.find(w => w.id === activeWorkspaceId) || null;
+        }
 
-        window.onload = loadDashboard;
+        function wsQueryParam() {
+            return activeWorkspaceId ? `?workspace_id=${activeWorkspaceId}` : '';
+        }
+
+        function updateSidebarIdentifyBadge(count) {
+            const badge = document.getElementById('navIdentifyBadge');
+            if (!badge) return;
+            const n = Number(count) || 0;
+            badge.textContent = String(n);
+            badge.classList.toggle('has-items', n > 0);
+        }
+
+        function updateSidebarWorkspaceUI() {
+            const ws = getActiveWorkspace();
+            const codeEl = document.getElementById('sidebarWsCodeMini');
+            const nameEl = document.getElementById('sidebarWsNameText');
+            const metaEl = document.getElementById('sidebarWsMetaText');
+            const settingsBtn = document.getElementById('navWsSettings');
+
+            if (ws) {
+                if (codeEl) codeEl.textContent = (ws.code || 'ORT').slice(0, 5);
+                if (nameEl) nameEl.textContent = ws.name;
+                const modeLabel = ws.ai_mode === 'local' ? 'Lokal AI' : 'Bulut AI';
+                const kvkkLabel = ws.allow_export ? (ws.default_language || 'tr').toUpperCase() : '🔒 KVKK';
+                if (metaEl) metaEl.textContent = `${modeLabel} • ${kvkkLabel}`;
+                if (settingsBtn) settingsBtn.style.display = 'flex';
+            } else {
+                if (codeEl) codeEl.textContent = 'ARŞ';
+                if (nameEl) nameEl.textContent = 'Genel Arşiv';
+                if (metaEl) metaEl.textContent = 'Tüm Kayıtlar';
+                if (settingsBtn) settingsBtn.style.display = 'none';
+            }
+        }
+
+        function toggleSidebarWsDropdown(event) {
+            if (event) event.stopPropagation();
+            const dd = document.getElementById('sidebarWsDropdown');
+            if (!dd) return;
+            const isOpen = dd.classList.contains('open');
+            dd.classList.remove('open');
+            if (isOpen) return;
+
+            const itemsHtml = workspacesCache.map(w => `
+                <button type="button" class="sidebar-ws-drop-item ${activeWorkspaceId === w.id ? 'active' : ''}"
+                        onclick="enterWorkspace(${w.id})">
+                    <span style="display:flex; align-items:center; gap:7px; min-width:0;">
+                        <span style="font-family:monospace; font-size:0.66rem; background:rgba(255,255,255,0.1); padding:2px 5px; border-radius:5px;">${escapeTranslationHtml(w.code)}</span>
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeTranslationHtml(w.name)}</span>
+                    </span>
+                    ${!w.allow_export ? '<i class="fas fa-lock" style="font-size:0.64rem; color:#f87171;"></i>' : ''}
+                </button>
+            `).join('');
+
+            dd.innerHTML = `
+                <div style="font-size:0.62rem; font-weight:800; color:#94a3b8; text-transform:uppercase; padding:4px 8px 6px;">Departman Değiştir</div>
+                ${itemsHtml || '<div style="font-size:0.72rem; color:#94a3b8; padding:6px 8px;">Henüz departman yok</div>'}
+                <div style="border-top:1px solid rgba(255,255,255,0.08); margin:5px 0;"></div>
+                <button type="button" class="sidebar-ws-drop-item ${!activeWorkspaceId ? 'active' : ''}" onclick="enterWorkspace(null)">
+                    <span><i class="fas fa-archive" style="margin-right:6px;"></i> Genel Arşiv</span>
+                </button>
+                <button type="button" class="sidebar-ws-drop-item" style="color:var(--primary);" onclick="document.getElementById('sidebarWsDropdown').classList.remove('open'); openWorkspaceSetupModal();">
+                    <span><i class="fas fa-plus" style="margin-right:6px;"></i> Yeni Departman</span>
+                </button>
+            `;
+            dd.classList.add('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#sidebarWsSwitcherWrap')) {
+                const dd = document.getElementById('sidebarWsDropdown');
+                if (dd) dd.classList.remove('open');
+            }
+        });
+
+        function openCurrentWorkspaceSettings() {
+            const ws = getActiveWorkspace();
+            if (!ws) {
+                loadWorkspaces();
+                return;
+            }
+            openWorkspaceSetupModal(ws.id);
+        }
+
+        function enterWorkspace(workspaceId) {
+            const dd = document.getElementById('sidebarWsDropdown');
+            if (dd) dd.classList.remove('open');
+
+            if (workspaceId === null || workspaceId === undefined) {
+                activeWorkspaceId = null;
+                localStorage.removeItem('meetrecall_active_workspace_id');
+            } else {
+                activeWorkspaceId = Number(workspaceId);
+                localStorage.setItem('meetrecall_active_workspace_id', String(activeWorkspaceId));
+            }
+            document.body.classList.remove('hub-mode');
+            updateSidebarWorkspaceUI();
+            loadDashboard();
+        }
+
+        async function fetchWorkspacesQuietly() {
+            try {
+                const res = await fetch(`${API}/workspaces`);
+                if (res.ok) {
+                    workspacesCache = await res.json();
+                    if (activeWorkspaceId && !workspacesCache.some(w => w.id === activeWorkspaceId)) {
+                        activeWorkspaceId = null;
+                        localStorage.removeItem('meetrecall_active_workspace_id');
+                    }
+                    updateSidebarWorkspaceUI();
+                }
+            } catch (e) {
+                console.error("Workspaces önbelleği alınamadı:", e);
+            }
+        }
+
+        async function loadWorkspaces() {
+            document.body.classList.add('hub-mode');
+            stopBackgroundAutoScanPolling();
+            const view = document.getElementById('dynamicView');
+            view.innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> Kurumsal ortamlar yükleniyor...</div>';
+
+            try {
+                const [wsRes, personsRes] = await Promise.all([
+                    fetch(`${API}/workspaces`),
+                    fetch(`${API}/persons`).catch(() => null)
+                ]);
+                workspacesCache = wsRes.ok ? await wsRes.json() : [];
+                if (personsRes && personsRes.ok) {
+                    globalPersons = await personsRes.json();
+                }
+                if (activeWorkspaceId && !workspacesCache.some(w => w.id === activeWorkspaceId)) {
+                    activeWorkspaceId = null;
+                    localStorage.removeItem('meetrecall_active_workspace_id');
+                }
+                updateSidebarWorkspaceUI();
+                renderWorkspacesView();
+            } catch (err) {
+                console.error("Departmanlar yüklenemedi:", err);
+                view.innerHTML = '<p style="padding:3rem; text-align:center; color:#ef4444; font-weight:800;">Departman ortamları yüklenirken sunucuya ulaşılamadı.</p>';
+            }
+        }
+
+        function renderWorkspacesView() {
+            const view = document.getElementById('dynamicView');
+            if (!view) return;
+
+            const totalCount = workspacesCache.length;
+            const localAiCount = workspacesCache.filter(w => w.ai_mode === 'local').length;
+            const restrictedCount = workspacesCache.filter(w => !w.allow_export).length;
+
+            let cardsHtml = '';
+            if (totalCount === 0) {
+                cardsHtml = `
+                    <div style="background:#ffffff; border:2px dashed #cbd5e1; border-radius:26px; padding:3.5rem 2rem; text-align:center;">
+                        <div style="width:68px; height:68px; border-radius:20px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:1.8rem; margin:0 auto 1.2rem;">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <h3 style="font-size:1.25rem; font-weight:800; color:var(--bg-dark); margin:0 0 8px 0;">İlk Departman Ortamınızı Oluşturun</h3>
+                        <p style="color:var(--text-light); font-size:0.9rem; max-width:540px; margin:0 auto 1.6rem; line-height:1.6;">
+                            Bankanızdaki her departman (ör. <strong>Bilgi Teknolojileri • BT-01</strong>, <strong>Hukuk & Uyum • HK-02</strong>) için 5 alanlı standart şablonla izole çalışma ortamı açabilirsiniz.
+                        </p>
+                        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                            <button type="button" class="ws-create-btn" onclick="openWorkspaceSetupModal()">
+                                <i class="fas fa-plus"></i> İlk Departman Ortamını Oluştur
+                            </button>
+                            <button type="button" onclick="enterWorkspace(null)"
+                                    style="background:#f1f5f9; color:var(--bg-dark); border:1px solid var(--border); padding:12px 20px; border-radius:14px; font-family:inherit; font-size:0.84rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
+                                <i class="fas fa-archive"></i> Genel Arşive Gir
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                cardsHtml = `<div class="ws-cards-grid">` + workspacesCache.map(ws => {
+                    const isActive = activeWorkspaceId === ws.id;
+                    const recCount = ws.recording_count || 0;
+                    const sourceHtml = ws.source_type === 'auto_folder'
+                        ? `<span style="font-family:monospace; font-size:0.72rem; background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:7px; font-weight:700; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeTranslationHtml(ws.watch_folder_path || '')}"><i class="fas fa-folder-open"></i> ${escapeTranslationHtml(ws.watch_folder_path || '-')}</span>`
+                        : `<span style="font-size:0.74rem; font-weight:700; color:var(--bg-dark);"><i class="fas fa-upload" style="color:#64748b; margin-right:4px;"></i> Manuel Yükleme</span>`;
+
+                    const aiPill = ws.ai_mode === 'local'
+                        ? `<span class="ws-pill ws-pill-local"><i class="fas fa-server"></i> Kurum İçi (Lokal)</span>`
+                        : `<span class="ws-pill ws-pill-cloud"><i class="fas fa-cloud"></i> Bulut API</span>`;
+
+                    const langPill = `<span class="ws-pill ws-pill-lang">${(ws.default_language || 'tr').toUpperCase()}</span>`;
+
+                    const exportPill = ws.allow_export
+                        ? `<span class="ws-pill ws-pill-ok"><i class="fas fa-check-circle"></i> İzinli</span>`
+                        : `<span class="ws-pill ws-pill-lock"><i class="fas fa-lock"></i> Kısıtlı (KVKK)</span>`;
+
+                    const membersHtml = (ws.members && ws.members.length > 0)
+                        ? ws.members.map(m => `
+                            <span class="ws-member-chip" title="${escapeTranslationHtml(m.email || m.full_name)}">
+                                <i class="fas fa-user" style="font-size:0.62rem; color:#64748b;"></i>
+                                ${escapeTranslationHtml(m.full_name)}
+                                <span class="role-tag ${m.role === 'admin' ? 'role-admin' : 'role-member'}">${m.role === 'admin' ? 'Yönetici' : 'Üye'}</span>
+                            </span>
+                        `).join('')
+                        : `<span style="font-size:0.74rem; color:#94a3b8; font-style:italic;">Yetkili kullanıcı atanmadı</span>`;
+
+                    return `
+                        <div class="ws-card ${isActive ? 'is-active-ws' : ''}" style="cursor:pointer;" onclick="enterWorkspace(${ws.id})">
+                            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                                <div style="min-width:0;">
+                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                                        <span class="ws-code-badge">${escapeTranslationHtml(ws.code)}</span>
+                                        <span style="font-size:0.7rem; font-weight:700; color:var(--text-light); background:#f1f5f9; padding:3px 8px; border-radius:999px;"><i class="fas fa-microphone" style="font-size:0.62rem; margin-right:3px;"></i> ${recCount} Kayıt</span>
+                                    </div>
+                                    <h3 style="font-size:1.1rem; font-weight:800; color:var(--bg-dark); margin:0; word-break:break-word;">${escapeTranslationHtml(ws.name)}</h3>
+                                </div>
+                                <span style="color:var(--primary-dark); font-size:0.9rem; padding-top:4px;"><i class="fas fa-arrow-right"></i></span>
+                            </div>
+
+                            <div class="ws-policy-list">
+                                <div class="ws-policy-row">
+                                    <span class="ws-policy-label"><i class="fas fa-inbox"></i> Kayıt Kaynağı</span>
+                                    ${sourceHtml}
+                                </div>
+                                <div class="ws-policy-row">
+                                    <span class="ws-policy-label"><i class="fas fa-microchip"></i> AI Modu & Dil</span>
+                                    <span style="display:inline-flex; align-items:center; gap:5px;">${aiPill}${langPill}</span>
+                                </div>
+                                <div class="ws-policy-row">
+                                    <span class="ws-policy-label"><i class="fas fa-shield-alt"></i> Dışa Aktarım</span>
+                                    ${exportPill}
+                                </div>
+                            </div>
+
+                            <div>
+                                <div style="font-size:0.68rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:#94a3b8; margin-bottom:6px;">
+                                    Yetkili Kullanıcılar (${(ws.members || []).length})
+                                </div>
+                                <div class="ws-members-wrap">${membersHtml}</div>
+                            </div>
+
+                            <div class="ws-card-actions" onclick="event.stopPropagation()">
+                                <button type="button" onclick="enterWorkspace(${ws.id})"
+                                        style="background:var(--bg-dark); color:#ffffff; border:none; padding:8px 15px; border-radius:10px; font-family:inherit; font-size:0.76rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                    <i class="fas fa-arrow-right-to-bracket" style="color:var(--primary);"></i>
+                                    Ortama Gir
+                                </button>
+                                <div style="display:flex; gap:6px;">
+                                    <button type="button" onclick="openWorkspaceSetupModal(${ws.id})"
+                                            style="background:#f1f5f9; color:var(--bg-dark); border:none; padding:8px 12px; border-radius:10px; font-family:inherit; font-size:0.74rem; font-weight:700; cursor:pointer;"
+                                            title="Ortamı Düzenle">
+                                        <i class="fas fa-pen"></i> Düzenle
+                                    </button>
+                                    <button type="button" onclick="deleteWorkspaceItem(${ws.id}, '${(ws.name || '').replace(/'/g, "\\'")}')"
+                                            style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:8px 10px; border-radius:10px; cursor:pointer; font-size:0.74rem;"
+                                            title="Ortamı Sil">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('') + `
+                    <div class="ws-hub-add-card" onclick="openWorkspaceSetupModal()">
+                        <div style="width:52px; height:52px; border-radius:16px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <div style="font-size:0.95rem; font-weight:800; color:var(--bg-dark);">Yeni Departman Ortamı</div>
+                        <div style="font-size:0.76rem; color:var(--text-light); max-width:220px;">5 alanlı sabit kurulum şablonuyla yeni departman ekleyin.</div>
+                    </div>
+                </div>`;
+            }
+
+            view.innerHTML = `
+                <div class="ws-page">
+                    <div class="ws-hero">
+                        <div style="max-width:660px;">
+                            <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(251,191,36,0.16); color:var(--primary); padding:5px 12px; border-radius:999px; font-size:0.72rem; font-weight:800; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:10px;">
+                                <i class="fas fa-landmark"></i> MeetRecall Kurumsal
+                            </div>
+                            <h1 style="font-size:1.8rem; font-weight:900; margin:0 0 6px 0; letter-spacing:-0.5px;">Çalışma Ortamı Seçin</h1>
+                            <p style="margin:0; font-size:0.88rem; color:rgba(255,255,255,0.75); line-height:1.5;">
+                                Devam etmek istediğiniz departman ortamına tıklayın veya 5 alanlı standart kurulum şablonuyla yeni bir departman oluşturun.
+                            </p>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <button type="button" onclick="enterWorkspace(null)"
+                                    style="background:rgba(255,255,255,0.1); color:#ffffff; border:1px solid rgba(255,255,255,0.18); padding:11px 16px; border-radius:14px; font-family:inherit; font-size:0.8rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:7px;">
+                                <i class="fas fa-archive"></i> Genel Arşiv
+                            </button>
+                            <button type="button" class="ws-create-btn" onclick="openWorkspaceSetupModal()">
+                                <i class="fas fa-plus"></i> Yeni Departman Ortamı
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ws-kpi-grid">
+                        <div class="ws-kpi-card">
+                            <div class="ws-kpi-icon" style="background:var(--primary-light); color:var(--primary-dark);"><i class="fas fa-building"></i></div>
+                            <div>
+                                <div style="font-size:0.72rem; font-weight:700; color:var(--text-light); text-transform:uppercase;">Aktif Departman</div>
+                                <div style="font-size:1.45rem; font-weight:900; color:var(--bg-dark);">${totalCount}</div>
+                            </div>
+                        </div>
+                        <div class="ws-kpi-card">
+                            <div class="ws-kpi-icon" style="background:#dbeafe; color:#1d4ed8;"><i class="fas fa-server"></i></div>
+                            <div>
+                                <div style="font-size:0.72rem; font-weight:700; color:var(--text-light); text-transform:uppercase;">Kurum İçi (Lokal) AI</div>
+                                <div style="font-size:1.45rem; font-weight:900; color:var(--bg-dark);">${localAiCount}</div>
+                            </div>
+                        </div>
+                        <div class="ws-kpi-card">
+                            <div class="ws-kpi-icon" style="background:#fee2e2; color:#b91c1c;"><i class="fas fa-shield-alt"></i></div>
+                            <div>
+                                <div style="font-size:0.72rem; font-weight:700; color:var(--text-light); text-transform:uppercase;">KVKK İndirme Kısıtlı</div>
+                                <div style="font-size:1.45rem; font-weight:900; color:var(--bg-dark);">${restrictedCount}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${cardsHtml}
+                </div>
+            `;
+        }
+
+        function openWorkspaceSetupModal(editWorkspaceId = null) {
+            wsEditingId = editWorkspaceId;
+            const existing = editWorkspaceId ? workspacesCache.find(w => w.id === editWorkspaceId) : null;
+
+            wsFormMembers = existing && Array.isArray(existing.members)
+                ? existing.members.map(m => ({ full_name: m.full_name, email: m.email || '', role: m.role || 'member' }))
+                : [];
+
+            let overlay = document.getElementById('workspaceSetupModal');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'workspaceSetupModal';
+                overlay.className = 'ws-modal-overlay';
+                overlay.onclick = (e) => { if (e.target === overlay) closeWorkspaceSetupModal(); };
+                document.body.appendChild(overlay);
+            }
+
+            const nameVal = existing ? existing.name : '';
+            const codeVal = existing ? existing.code : '';
+            const sourceType = existing ? existing.source_type : 'manual';
+            const watchPath = existing ? (existing.watch_folder_path || '') : '';
+            const aiMode = existing ? existing.ai_mode : 'local';
+            const defLang = existing ? existing.default_language : 'tr';
+            const allowExport = existing ? !!existing.allow_export : true;
+
+            const personOptions = (globalPersons || [])
+                .map(p => `<option value="${escapeTranslationHtml(p.full_name)}">`)
+                .join('');
+
+            overlay.innerHTML = `
+                <div class="ws-modal-box" onclick="event.stopPropagation()">
+                    <div class="ws-modal-header">
+                        <div>
+                            <h3 style="margin:0; font-size:1.18rem; font-weight:900; color:var(--bg-dark); display:flex; align-items:center; gap:9px;">
+                                <i class="fas fa-building" style="color:var(--primary-dark);"></i>
+                                ${existing ? 'Departman Ortamını Düzenle' : 'Yeni Departman Ortamı Kurulumu'}
+                            </h3>
+                            <p style="margin:3px 0 0 0; font-size:0.76rem; color:var(--text-light); font-weight:600;">
+                                Sabit 5 alanlı standart kurumsal şablon
+                            </p>
+                        </div>
+                        <button type="button" onclick="closeWorkspaceSetupModal()" style="background:#f1f5f9; border:none; width:36px; height:36px; border-radius:11px; cursor:pointer; color:#64748b;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <form id="workspaceSetupForm" onsubmit="submitWorkspaceForm(event)" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+                        <div class="ws-modal-body">
+
+                            <!-- 1. ORTAM / DEPARTMAN ADI VE KODU -->
+                            <div class="ws-field-block">
+                                <div class="ws-field-title">
+                                    <span class="ws-step-num">1</span>
+                                    Ortam / Departman Adı ve Kodu
+                                </div>
+                                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px;">
+                                    <div>
+                                        <label style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-light); margin-bottom:4px;">Departman Adı *</label>
+                                        <input type="text" id="wsNameInput" class="ws-input" required
+                                               placeholder="Örn. Bilgi Teknolojileri"
+                                               value="${escapeTranslationHtml(nameVal)}">
+                                    </div>
+                                    <div>
+                                        <label style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-light); margin-bottom:4px;">Departman Kodu *</label>
+                                        <input type="text" id="wsCodeInput" class="ws-input" required
+                                               placeholder="Örn. BT-01"
+                                               style="text-transform:uppercase; font-family:monospace; font-weight:800;"
+                                               value="${escapeTranslationHtml(codeVal)}">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. YETKİLİ KULLANICILAR VE ROL -->
+                            <div class="ws-field-block">
+                                <div class="ws-field-title">
+                                    <span class="ws-step-num">2</span>
+                                    Yetkili Kullanıcılar ve Rol
+                                </div>
+                                <div style="display:grid; grid-template-columns: 1.5fr 1.3fr 1fr auto; gap:8px; align-items:center;">
+                                    <input type="text" id="wsMemberNameInput" class="ws-input" list="wsKnownPersonsList"
+                                           placeholder="Ad Soyad (örn. Ahmet Yılmaz)"
+                                           onkeydown="if(event.key==='Enter'){event.preventDefault(); addWorkspaceMemberToForm();}">
+                                    <datalist id="wsKnownPersonsList">${personOptions}</datalist>
+                                    <input type="email" id="wsMemberEmailInput" class="ws-input"
+                                           placeholder="E-posta (isteğe bağlı)"
+                                           onkeydown="if(event.key==='Enter'){event.preventDefault(); addWorkspaceMemberToForm();}">
+                                    <select id="wsMemberRoleInput" class="ws-input" style="cursor:pointer;">
+                                        <option value="admin">Yönetici</option>
+                                        <option value="member" selected>Üye</option>
+                                    </select>
+                                    <button type="button" onclick="addWorkspaceMemberToForm()"
+                                            style="background:var(--bg-dark); color:white; border:none; padding:10px 14px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer; white-space:nowrap;">
+                                        <i class="fas fa-plus"></i> Ekle
+                                    </button>
+                                </div>
+                                <div id="wsFormMembersList" style="display:flex; flex-direction:column; gap:6px; margin-top:2px;"></div>
+                            </div>
+
+                            <!-- 3. KAYIT KAYNAĞI -->
+                            <div class="ws-field-block">
+                                <div class="ws-field-title">
+                                    <span class="ws-step-num">3</span>
+                                    Kayıt Kaynağı
+                                </div>
+                                <input type="hidden" id="wsSourceTypeInput" value="${sourceType}">
+                                <div class="ws-option-grid">
+                                    <div id="wsSourceCard-manual" class="ws-radio-card ${sourceType === 'manual' ? 'selected' : ''}" onclick="selectWsSourceType('manual')">
+                                        <i class="fas fa-cloud-upload-alt" style="color:var(--primary-dark); font-size:1.1rem; margin-top:2px;"></i>
+                                        <div>
+                                            <div style="font-size:0.82rem; font-weight:800; color:var(--bg-dark);">Manuel Yükleme</div>
+                                            <div style="font-size:0.72rem; color:var(--text-light); margin-top:2px;">Yetkili kullanıcılar kayıtları arayüzden yükler.</div>
+                                        </div>
+                                    </div>
+                                    <div id="wsSourceCard-auto_folder" class="ws-radio-card ${sourceType === 'auto_folder' ? 'selected' : ''}" onclick="selectWsSourceType('auto_folder')">
+                                        <i class="fas fa-folder-open" style="color:#0369a1; font-size:1.1rem; margin-top:2px;"></i>
+                                        <div>
+                                            <div style="font-size:0.82rem; font-weight:800; color:var(--bg-dark);">Otomatik Klasör İzleme</div>
+                                            <div style="font-size:0.72rem; color:var(--text-light); margin-top:2px;">Belirtilen klasöre düşen kayıtlar otomatik alınır.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="wsWatchFolderWrap" style="display:${sourceType === 'auto_folder' ? 'block' : 'none'}; margin-top:4px;">
+                                    <label style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-light); margin-bottom:4px;">İzlenecek Klasör Yolu *</label>
+                                    <input type="text" id="wsWatchFolderInput" class="ws-input"
+                                           style="font-family:monospace;"
+                                           placeholder="Örn. /kayitlar/bt/"
+                                           value="${escapeTranslationHtml(watchPath)}">
+                                </div>
+                            </div>
+
+                            <!-- 4. AI MODU VE VARSAYILAN DİL -->
+                            <div class="ws-field-block">
+                                <div class="ws-field-title">
+                                    <span class="ws-step-num">4</span>
+                                    AI Modu ve Varsayılan Dil
+                                </div>
+                                <input type="hidden" id="wsAiModeInput" value="${aiMode}">
+                                <div class="ws-option-grid">
+                                    <div id="wsAiCard-local" class="ws-radio-card ${aiMode === 'local' ? 'selected' : ''}" onclick="selectWsAiMode('local')">
+                                        <i class="fas fa-server" style="color:#1d4ed8; font-size:1.05rem; margin-top:2px;"></i>
+                                        <div>
+                                            <div style="font-size:0.82rem; font-weight:800; color:var(--bg-dark);">Kurum İçi (Lokal)</div>
+                                            <div style="font-size:0.72rem; color:var(--text-light); margin-top:2px;">Veriler banka ağı dışına çıkmaz.</div>
+                                        </div>
+                                    </div>
+                                    <div id="wsAiCard-cloud" class="ws-radio-card ${aiMode === 'cloud' ? 'selected' : ''}" onclick="selectWsAiMode('cloud')">
+                                        <i class="fas fa-cloud" style="color:var(--primary-dark); font-size:1.05rem; margin-top:2px;"></i>
+                                        <div>
+                                            <div style="font-size:0.82rem; font-weight:800; color:var(--bg-dark);">Bulut API</div>
+                                            <div style="font-size:0.72rem; color:var(--text-light); margin-top:2px;">Modal GPU & Bulut LLM ile yüksek hız.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:4px;">
+                                    <span style="font-size:0.76rem; font-weight:700; color:var(--text-light);">Varsayılan Transkript & Rapor Dili</span>
+                                    <div style="display:inline-flex; gap:6px;">
+                                        <input type="hidden" id="wsDefLangInput" value="${defLang}">
+                                        <button type="button" id="wsLangBtn-tr" onclick="selectWsDefLang('tr')"
+                                                style="padding:6px 14px; border-radius:9px; border:1px solid ${defLang === 'tr' ? 'var(--bg-dark)' : '#cbd5e1'}; background:${defLang === 'tr' ? 'var(--bg-dark)' : '#ffffff'}; color:${defLang === 'tr' ? '#ffffff' : 'var(--bg-dark)'}; font-family:inherit; font-size:0.76rem; font-weight:800; cursor:pointer;">
+                                            Türkçe (TR)
+                                        </button>
+                                        <button type="button" id="wsLangBtn-en" onclick="selectWsDefLang('en')"
+                                                style="padding:6px 14px; border-radius:9px; border:1px solid ${defLang === 'en' ? 'var(--bg-dark)' : '#cbd5e1'}; background:${defLang === 'en' ? 'var(--bg-dark)' : '#ffffff'}; color:${defLang === 'en' ? '#ffffff' : 'var(--bg-dark)'}; font-family:inherit; font-size:0.76rem; font-weight:800; cursor:pointer;">
+                                            English (EN)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 5. DIŞA AKTARIM İZNİ (KVKK / GÜVENLİK) -->
+                            <div class="ws-field-block">
+                                <div class="ws-field-title">
+                                    <span class="ws-step-num">5</span>
+                                    Dışa Aktarım İzni (KVKK / Güvenlik)
+                                </div>
+                                <label id="wsKvkkBox" class="ws-kvkk-box ${allowExport ? 'allowed' : 'restricted'}">
+                                    <div style="display:flex; align-items:center; gap:12px;">
+                                        <input type="checkbox" id="wsAllowExportInput" ${allowExport ? 'checked' : ''}
+                                               onchange="updateWsKvkkBoxState()"
+                                               style="width:19px; height:19px; accent-color:#0f172a; cursor:pointer; flex-shrink:0;">
+                                        <div>
+                                            <div style="font-size:0.84rem; font-weight:800; color:var(--bg-dark);">
+                                                Raporların ve transkriptlerin dışarı indirilmesine izin ver
+                                            </div>
+                                            <div id="wsKvkkDesc" style="font-size:0.73rem; margin-top:2px; color:${allowExport ? '#15803d' : '#b91c1c'}; font-weight:600;">
+                                                ${allowExport
+                                                    ? 'İzinli: Yetkili kullanıcılar TXT, DOCX, PDF, SRT ve JSON indirebilir.'
+                                                    : 'KVKK Güvenlik Modu: Bu departmanda tüm indirmeler sistem tarafından engellenir.'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <i id="wsKvkkIcon" class="fas ${allowExport ? 'fa-unlock-alt' : 'fa-shield-alt'}" style="font-size:1.25rem; color:${allowExport ? '#16a34a' : '#dc2626'};"></i>
+                                </label>
+                            </div>
+
+                        </div>
+
+                        <div class="ws-modal-footer">
+                            <button type="button" onclick="closeWorkspaceSetupModal()" style="background:#e2e8f0; color:#475569; border:none; padding:10px 18px; border-radius:12px; font-family:inherit; font-size:0.82rem; font-weight:700; cursor:pointer;">İptal</button>
+                            <button type="submit" id="wsSubmitBtn" style="background:var(--bg-dark); color:#ffffff; border:none; padding:10px 24px; border-radius:12px; font-family:inherit; font-size:0.84rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
+                                <i class="fas fa-check"></i> ${existing ? 'Değişiklikleri Kaydet' : 'Departman Ortamını Oluştur'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            overlay.classList.add('open');
+            renderWsFormMembers();
+        }
+
+        function closeWorkspaceSetupModal() {
+            const overlay = document.getElementById('workspaceSetupModal');
+            if (overlay) {
+                overlay.classList.remove('open');
+                overlay.innerHTML = '';
+            }
+            wsEditingId = null;
+        }
+
+        function addWorkspaceMemberToForm() {
+            const nameEl = document.getElementById('wsMemberNameInput');
+            const emailEl = document.getElementById('wsMemberEmailInput');
+            const roleEl = document.getElementById('wsMemberRoleInput');
+            if (!nameEl) return;
+
+            const fullName = nameEl.value.trim();
+            if (!fullName) {
+                showToast("Lütfen kullanıcı adını girin.", "warning");
+                nameEl.focus();
+                return;
+            }
+            wsFormMembers.push({
+                full_name: fullName,
+                email: emailEl ? emailEl.value.trim() : '',
+                role: roleEl ? roleEl.value : 'member'
+            });
+            nameEl.value = '';
+            if (emailEl) emailEl.value = '';
+            nameEl.focus();
+            renderWsFormMembers();
+        }
+
+        function toggleWsFormMemberRole(idx) {
+            if (!wsFormMembers[idx]) return;
+            wsFormMembers[idx].role = wsFormMembers[idx].role === 'admin' ? 'member' : 'admin';
+            renderWsFormMembers();
+        }
+
+        function removeWsFormMember(idx) {
+            wsFormMembers.splice(idx, 1);
+            renderWsFormMembers();
+        }
+
+        function renderWsFormMembers() {
+            const list = document.getElementById('wsFormMembersList');
+            if (!list) return;
+            if (wsFormMembers.length === 0) {
+                list.innerHTML = `<div style="font-size:0.74rem; color:#94a3b8; padding:4px 2px;">Henüz kullanıcı eklenmedi — yukarıdan ad ve rol seçerek ekleyebilirsiniz.</div>`;
+                return;
+            }
+            list.innerHTML = wsFormMembers.map((m, idx) => `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:7px 10px;">
+                    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                        <i class="fas fa-user-circle" style="color:#64748b; font-size:1rem;"></i>
+                        <span style="font-size:0.8rem; font-weight:700; color:var(--bg-dark);">${escapeTranslationHtml(m.full_name)}</span>
+                        ${m.email ? `<span style="font-size:0.72rem; color:#94a3b8;">(${escapeTranslationHtml(m.email)})</span>` : ''}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                        <button type="button" onclick="toggleWsFormMemberRole(${idx})"
+                                title="Rolü değiştirmek için tıklayın"
+                                style="border:none; cursor:pointer; padding:4px 10px; border-radius:999px; font-family:inherit; font-size:0.7rem; font-weight:800; background:${m.role === 'admin' ? '#fef3c7' : '#f1f5f9'}; color:${m.role === 'admin' ? '#b45309' : '#475569'};">
+                            ${m.role === 'admin' ? 'Yönetici' : 'Üye'}
+                        </button>
+                        <button type="button" onclick="removeWsFormMember(${idx})"
+                                style="background:none; border:none; color:#94a3b8; cursor:pointer; padding:4px;" title="Kaldır">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectWsSourceType(type) {
+            const hidden = document.getElementById('wsSourceTypeInput');
+            if (hidden) hidden.value = type;
+            ['manual', 'auto_folder'].forEach(k => {
+                const card = document.getElementById(`wsSourceCard-${k}`);
+                if (card) card.classList.toggle('selected', k === type);
+            });
+            const wrap = document.getElementById('wsWatchFolderWrap');
+            if (wrap) wrap.style.display = type === 'auto_folder' ? 'block' : 'none';
+            if (type === 'auto_folder') {
+                const inp = document.getElementById('wsWatchFolderInput');
+                if (inp) setTimeout(() => inp.focus(), 40);
+            }
+        }
+
+        function selectWsAiMode(mode) {
+            const hidden = document.getElementById('wsAiModeInput');
+            if (hidden) hidden.value = mode;
+            ['local', 'cloud'].forEach(k => {
+                const card = document.getElementById(`wsAiCard-${k}`);
+                if (card) card.classList.toggle('selected', k === mode);
+            });
+        }
+
+        function selectWsDefLang(lang) {
+            const hidden = document.getElementById('wsDefLangInput');
+            if (hidden) hidden.value = lang;
+            ['tr', 'en'].forEach(k => {
+                const btn = document.getElementById(`wsLangBtn-${k}`);
+                if (btn) {
+                    const active = k === lang;
+                    btn.style.background = active ? 'var(--bg-dark)' : '#ffffff';
+                    btn.style.color = active ? '#ffffff' : 'var(--bg-dark)';
+                    btn.style.borderColor = active ? 'var(--bg-dark)' : '#cbd5e1';
+                }
+            });
+        }
+
+        function updateWsKvkkBoxState() {
+            const cb = document.getElementById('wsAllowExportInput');
+            const box = document.getElementById('wsKvkkBox');
+            const desc = document.getElementById('wsKvkkDesc');
+            const icon = document.getElementById('wsKvkkIcon');
+            if (!cb || !box) return;
+            const allowed = cb.checked;
+            box.classList.toggle('allowed', allowed);
+            box.classList.toggle('restricted', !allowed);
+            if (desc) {
+                desc.style.color = allowed ? '#15803d' : '#b91c1c';
+                desc.textContent = allowed
+                    ? 'İzinli: Yetkili kullanıcılar TXT, DOCX, PDF, SRT ve JSON indirebilir.'
+                    : 'KVKK Güvenlik Modu: Bu departmanda tüm indirmeler sistem tarafından engellenir.';
+            }
+            if (icon) {
+                icon.className = `fas ${allowed ? 'fa-unlock-alt' : 'fa-shield-alt'}`;
+                icon.style.color = allowed ? '#16a34a' : '#dc2626';
+            }
+        }
+
+        async function submitWorkspaceForm(event) {
+            event.preventDefault();
+            // Kullanıcı input kutusuna isim yazıp "Ekle"ye basmayı unuttuysa otomatik listeye al
+            const pendingName = (document.getElementById('wsMemberNameInput')?.value || '').trim();
+            if (pendingName) {
+                addWorkspaceMemberToForm();
+            }
+
+            const name = (document.getElementById('wsNameInput')?.value || '').trim();
+            const code = (document.getElementById('wsCodeInput')?.value || '').trim().toUpperCase();
+            const source_type = document.getElementById('wsSourceTypeInput')?.value || 'manual';
+            const watch_folder_path = (document.getElementById('wsWatchFolderInput')?.value || '').trim() || null;
+            const ai_mode = document.getElementById('wsAiModeInput')?.value || 'local';
+            const default_language = document.getElementById('wsDefLangInput')?.value || 'tr';
+            const allow_export = !!document.getElementById('wsAllowExportInput')?.checked;
+
+            if (source_type === 'auto_folder' && !watch_folder_path) {
+                showToast("Otomatik Klasör İzleme için klasör yolunu girin (örn. /kayitlar/bt/).", "error");
+                document.getElementById('wsWatchFolderInput')?.focus();
+                return;
+            }
+
+            const submitBtn = document.getElementById('wsSubmitBtn');
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                const url = wsEditingId ? `${API}/workspaces/${wsEditingId}` : `${API}/workspaces`;
+                const method = wsEditingId ? 'PUT' : 'POST';
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name, code, source_type, watch_folder_path,
+                        ai_mode, default_language, allow_export,
+                        members: wsFormMembers
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.detail || "Departman ortamı kaydedilemedi.", "error");
+                    return;
+                }
+
+                const wasEditingFromInside = !document.body.classList.contains('hub-mode') && wsEditingId && wsEditingId === activeWorkspaceId;
+                showToast(
+                    wsEditingId ? `${code} departman ortamı güncellendi!` : `${code} — ${name} ortamı oluşturuldu!`,
+                    "success"
+                );
+                closeWorkspaceSetupModal();
+                if (wasEditingFromInside) {
+                    await fetchWorkspacesQuietly();
+                    loadDashboard();
+                } else {
+                    await loadWorkspaces();
+                }
+            } catch (err) {
+                console.error("Workspace kaydetme hatası:", err);
+                showToast("Sunucuya bağlanılamadı.", "error");
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        }
+
+        async function deleteWorkspaceItem(workspaceId, name) {
+            if (!confirm(`"${name}" departman ortamını silmek istediğinize emin misiniz?`)) return;
+            try {
+                const res = await fetch(`${API}/workspaces/${workspaceId}`, { method: 'DELETE' });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    showToast(data.detail || "Ortam silinemedi.", "error");
+                    return;
+                }
+                if (activeWorkspaceId === workspaceId) {
+                    activeWorkspaceId = null;
+                    localStorage.removeItem('meetrecall_active_workspace_id');
+                }
+                showToast("Departman ortamı silindi.", "success");
+                await loadWorkspaces();
+            } catch (err) {
+                showToast("Silme sırasında sunucuya ulaşılamadı.", "error");
+            }
+        }
+
+        window.onload = async () => {
+            // Kurumsal açılış: kullanıcıyı doğrudan Departman / Ortam Seçim Merkezi karşılar
+            await loadWorkspaces();
+        };
     </script>
 </body>
 

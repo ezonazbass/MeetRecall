@@ -14,6 +14,7 @@ librosa>=0.10.0
 transformers>=4.35.0
 openai-whisper>=20231117
 soundfile>=0.12.1
+imageio-ffmpeg>=0.5.1
 
 # AI Servisleri & Vektör DB
 google-generativeai>=0.3.0
@@ -24,4 +25,7 @@ python-dotenv>=1.0.0
 watchdog>=3.0.0
 jinja2>=3.1.2
 requests>=2.31.0
+deep-translator>=1.11.4
+python-docx>=1.1.0
+fpdf2>=2.7.9
 numpy>=1.24.0

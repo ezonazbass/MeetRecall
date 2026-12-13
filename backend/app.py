@@ -1,6 +1,7 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Optional
 import os, uuid, json, threading, time, asyncio
 from pathlib import Path
 
@@ -30,15 +31,81 @@ def startup_event():
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 AUDIO_DIR = DATA_DIR / "audio"
+VIDEO_DIR = DATA_DIR / "videos"
 TRANSCRIPT_DIR = DATA_DIR / "raw"
 OUTPUT_DIR = BASE_DIR / "data" / "processed"
+
+VIDEO_EXTENSIONS = {'.mp4', '.mkv', '.avi', '.mov', '.flv', '.m4v', '.webm'}
+BROWSER_NATIVE_VIDEO_EXTS = {'.mp4', '.webm', '.m4v', '.mov'}
+VIDEO_MIME_MAP = {
+    '.mp4': 'video/mp4',
+    '.m4v': 'video/mp4',
+    '.webm': 'video/webm',
+    '.mov': 'video/quicktime',
+}
 
 from fastapi.staticfiles import StaticFiles
 
 # Gerekli klasörleri oluştur
-for d in [AUDIO_DIR, TRANSCRIPT_DIR]:
+for d in [AUDIO_DIR, VIDEO_DIR, TRANSCRIPT_DIR]:
     d.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def get_ffmpeg_exe() -> str:
+    """Sistemde kurulu ffmpeg varsa onu, yoksa imageio-ffmpeg içindeki binary'i döner."""
+    import shutil
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        return system_ffmpeg
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return "ffmpeg"
+
+
+def save_video_for_playback(file_bytes: bytes, original_filename: str, rec_uuid: str) -> str:
+    """
+    Video dosyasını tarayıcıda oynatılabilir biçimde data/videos/ içine kaydeder.
+    .mp4/.webm/.m4v/.mov doğrudan saklanır; .mkv/.avi/.flv otomatik .mp4'e dönüştürülür.
+    """
+    import subprocess
+    ext = os.path.splitext(original_filename or "")[1].lower()
+    if ext in BROWSER_NATIVE_VIDEO_EXTS:
+        video_path = str(VIDEO_DIR / f"{rec_uuid}{ext}")
+        with open(video_path, "wb") as f:
+            f.write(file_bytes)
+        return video_path
+
+    # Tarayıcının doğrudan oynatamadığı video formatını H.264/AAC .mp4'e dönüştür
+    temp_raw = str(VIDEO_DIR / f"temp_{rec_uuid}{ext or '.bin'}")
+    mp4_path = str(VIDEO_DIR / f"{rec_uuid}.mp4")
+    try:
+        with open(temp_raw, "wb") as f:
+            f.write(file_bytes)
+        cmd = [
+            get_ffmpeg_exe(), '-y', '-i', temp_raw,
+            '-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p',
+            '-c:a', 'aac', '-movflags', '+faststart',
+            mp4_path,
+        ]
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        return mp4_path
+    finally:
+        if os.path.exists(temp_raw):
+            os.remove(temp_raw)
+
+
+def extract_wav_from_video(video_path: str, wav_output_path: str) -> None:
+    """Kaydedilmiş video dosyasından 16kHz mono .wav ses çıkarır."""
+    import subprocess
+    cmd = [
+        get_ffmpeg_exe(), '-y', '-i', video_path,
+        '-vn', '-acodec', 'pcm_s16le', '-ar', '16000', '-ac', '1',
+        wav_output_path,
+    ]
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
 # Ses dosyalarını dışarıya açıyoruz
 app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
@@ -49,48 +116,177 @@ def serve_index():
     return FileResponse(Path(__file__).resolve().parent / "index.html")
 
 # ----------------------------
+# MODAL ARKA PLAN TRANSKRİPSİYON İŞLEYİCİ
+# ----------------------------
+def _process_audio_via_modal(
+    recording_id: int,
+    audio_path: str,
+    language: str = "tr",
+    min_speakers: Optional[int] = None,
+    max_speakers: Optional[int] = None,
+):
+    """Ses dosyasını Modal GPU'da çözer, DB'ye işler ve otomatik analizleri tetikler."""
+    import modal_service
+    import data_ingestion_service
+
+    try:
+        storage.update_recording_step_status(
+            recording_id, transcription_status="processing", status="processing"
+        )
+
+        # 1. Modal GPU üzerinde WhisperX + Pyannote çalıştır
+        transcript_data = modal_service.transcribe_audio_with_modal(
+            audio_path=audio_path,
+            language=language,
+            min_speakers=min_speakers,
+            max_speakers=max_speakers,
+        )
+
+        # 2. Dönen JSON'u data/raw klasörüne kaydet
+        json_path = TRANSCRIPT_DIR / f"{Path(audio_path).stem}.json"
+        modal_service.save_modal_transcript(transcript_data, json_path)
+
+        # 3. Segmentleri SQLite veritabanına aktar
+        success = data_ingestion_service.import_and_process_segments(recording_id, json_path)
+        if not success:
+            storage.update_recording_step_status(recording_id, transcription_status="failed")
+            storage.update_recording_status(
+                recording_id, "failed", error_message="Modal transkript segmentleri işlenemedi."
+            )
+            return
+
+        storage.update_recording_status(recording_id, "completed")
+        print(f"[Modal-Pipeline] Recording #{recording_id} transkripsiyonu tamamlandı.")
+
+        # 4. Arka planda konuşmacı eşleştirme (ECAPA + Qdrant)
+        try:
+            import auto_scan_service
+            storage.update_recording_step_status(
+                recording_id, auto_scan_status="processing", identification_status="processing"
+            )
+            _run_id = storage.get_latest_run_id(recording_id)
+            if _run_id:
+                from db import get_connection
+                conn = get_connection()
+                conn.execute("""
+                    UPDATE speaker_segments
+                    SET verification_status = 'processing'
+                    WHERE diarization_run_id = ?
+                      AND verified_person_id IS NULL
+                      AND (verification_status IS NULL OR verification_status != 'verified')
+                """, (_run_id,))
+                conn.commit()
+                conn.close()
+            threading.Thread(
+                target=auto_scan_service.run_auto_scan,
+                args=(recording_id,),
+                name=f"AutoScanOnModal-{recording_id}",
+                daemon=True,
+            ).start()
+        except Exception as scan_err:
+            print(f"[Modal-Pipeline] Otomatik eşleştirme başlatılırken uyarı: {scan_err}")
+
+        # 5. Arka planda Gemini AI analizleri
+        try:
+            import generate_summaries
+            threading.Thread(
+                target=generate_summaries.generate_analyses_for_recording,
+                args=(recording_id,),
+                kwargs={"log_prefix": "AI-AutoGen"},
+                name=f"AIAnalysisOnModal-{recording_id}",
+                daemon=True,
+            ).start()
+        except Exception as ai_err:
+            print(f"[Modal-Pipeline] AI analiz başlatılırken uyarı: {ai_err}")
+
+    except Exception as err:
+        print(f"[Modal-Pipeline] Hata (Recording #{recording_id}): {err}")
+        storage.update_recording_step_status(recording_id, transcription_status="failed")
+        storage.update_recording_status(recording_id, "failed", error_message=str(err))
+
+
+# ----------------------------
 # UPLOAD ENDPOINT
 # ----------------------------
 @app.post("/upload-audio")
-async def upload_audio(file: UploadFile = File(...)):
+async def upload_audio(
+    file: UploadFile = File(...),
+    language: Optional[str] = Form(None),
+    min_speakers: Optional[int] = Form(None),
+    max_speakers: Optional[int] = Form(None),
+    workspace_id: Optional[int] = Form(None),
+):
     import hashlib
     file_bytes = await file.read()
     audio_hash = hashlib.sha256(file_bytes).hexdigest()
 
-    # Ham içerik hash'ine göre duplicate kontrolü
-    existing = storage.get_recording_by_hash(audio_hash)
-    if existing:
-        print(f"[Upload-Audio] Audio hash {audio_hash} exists (ID: {existing['id']}). Reusing recording.")
-        return {
-            "recording_id": existing["id"],
-            "filename": os.path.basename(existing["file_path"]),
-            "status": existing["status"]
-        }
+    # Departmanın varsayılan dilini kullan (açıkça verilmediyse)
+    effective_lang = (language or "").strip() or "tr"
+    if not language and workspace_id is not None:
+        ws = storage.get_workspace(workspace_id)
+        if ws and ws.get("default_language"):
+            effective_lang = ws["default_language"]
 
-    rec_uuid = str(uuid.uuid4())[:8]
+    # Ham içerik hash'ine göre (departman bazlı) duplicate kontrolü
+    existing = storage.get_recording_by_hash(audio_hash, workspace_id=workspace_id)
     filename = file.filename
     ext = os.path.splitext(filename)[1].lower()
 
-    if ext in ['.mp4', '.mkv', '.avi', '.mov', '.flv', '.m4v', '.webm']:
-        # Bu bir video dosyası. Ses parçacığını .wav olarak çekelim (16kHz, mono)
+    if existing:
+        existing_id = existing["id"]
+        # Eski kayıt videosuz saklandıysa ve kullanıcı şimdi aynı videoyu yüklediyse videoyu bağla
+        if ext in VIDEO_EXTENSIONS and (not existing.get("video_path") or not Path(existing["video_path"]).exists()):
+            try:
+                saved_vid = save_video_for_playback(file_bytes, filename, str(uuid.uuid4())[:8])
+                storage.update_recording_video_path(existing_id, saved_vid)
+                existing["video_path"] = saved_vid
+                print(f"[Upload-Audio] Mevcut kayıt #{existing_id} için video dosyası eklendi: {saved_vid}")
+            except Exception as vid_err:
+                print(f"[Upload-Audio] Mevcut kayda video eklenirken uyarı: {vid_err}")
+
+        existing_run = storage.get_latest_run_id(existing_id)
+        if not existing_run and existing.get("status") != "processing":
+            print(f"[Upload-Audio] Recording #{existing_id} daha önce başarısız olmuş/işlenmemiş; Modal tekrar tetikleniyor.")
+            storage.update_recording_step_status(
+                existing_id, transcription_status="processing", status="processing"
+            )
+            threading.Thread(
+                target=_process_audio_via_modal,
+                args=(existing_id, existing["file_path"], effective_lang, min_speakers, max_speakers),
+                name=f"ModalTranscribe-{existing_id}",
+                daemon=True,
+            ).start()
+            return {
+                "recording_id": existing_id,
+                "filename": os.path.basename(existing["file_path"]),
+                "file_name": existing["file_name"],
+                "status": "processing",
+                "message": "Kayıt Modal GPU üzerinde tekrar işlenmeye başlandı."
+            }
+
+        print(f"[Upload-Audio] Audio hash {audio_hash} exists (ID: {existing_id}). Reusing recording.")
+        return {
+            "recording_id": existing_id,
+            "filename": os.path.basename(existing["file_path"]),
+            "file_name": existing["file_name"],
+            "status": existing["status"],
+            "message": "Bu kayıt bu departmanda zaten mevcut."
+        }
+
+    rec_uuid = str(uuid.uuid4())[:8]
+    saved_video_path = None
+
+    if ext in VIDEO_EXTENSIONS:
+        # Video dosyasını data/videos/ içinde sakla, içinden 16kHz mono .wav çıkar
         saved_filename = f"{rec_uuid}.wav"
         saved_path = str(AUDIO_DIR / saved_filename)
-        temp_video_path = str(AUDIO_DIR / f"temp_{filename}")
-
         try:
-            with open(temp_video_path, "wb") as f:
-                f.write(file_bytes)
-
-            import subprocess
-            cmd = ['ffmpeg', '-y', '-i', temp_video_path, '-vn', '-acodec', 'pcm_s16le', '-ar', '16000', '-ac', '1', saved_path]
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-
-            if os.path.exists(temp_video_path):
-                os.remove(temp_video_path)
+            saved_video_path = save_video_for_playback(file_bytes, filename, rec_uuid)
+            extract_wav_from_video(saved_video_path, saved_path)
         except Exception as e:
-            if os.path.exists(temp_video_path):
-                os.remove(temp_video_path)
-            raise HTTPException(status_code=500, detail=f"Video dosyasından ses ayrıştırılamadı (ffmpeg hatası): {e}")
+            if saved_video_path and os.path.exists(saved_video_path):
+                os.remove(saved_video_path)
+            raise HTTPException(status_code=500, detail=f"Video işlenemedi / ses ayrıştırılamadı (ffmpeg hatası): {e}")
     else:
         ext_saved = ext or ".wav"
         saved_filename = f"{rec_uuid}{ext_saved}"
@@ -104,57 +300,75 @@ async def upload_audio(file: UploadFile = File(...)):
     recording_id = storage.add_recording(
         file_name=file.filename,
         file_path=saved_path,
-        status="uploaded",
-        audio_hash=audio_hash
+        status="processing",
+        audio_hash=audio_hash,
+        video_path=saved_video_path,
+        workspace_id=workspace_id,
     )
+    storage.update_recording_step_status(recording_id, transcription_status="processing")
+
+    # Arka planda Modal WhisperX + Diarization başlat
+    threading.Thread(
+        target=_process_audio_via_modal,
+        args=(recording_id, saved_path, effective_lang, min_speakers, max_speakers),
+        name=f"ModalTranscribe-{recording_id}",
+        daemon=True,
+    ).start()
 
     return {
         "recording_id": recording_id,
         "filename": saved_filename,
-        "status": "uploaded"
+        "file_name": file.filename,
+        "status": "processing",
+        "message": "Ses dosyası yüklendi ve Modal GPU üzerinde işlenmeye başlandı."
     }
 
 @app.post("/upload-diarization")
-async def upload_diarization(audio_file: UploadFile = File(...), json_file: UploadFile = File(...)):
+async def upload_diarization(
+    audio_file: UploadFile = File(...),
+    json_file: UploadFile = File(...),
+    workspace_id: Optional[int] = Form(None),
+):
     """Arayüzden gelen ses ve JSON transkriptini kaydeder ve Ingestion sürecini tetikler."""
     import hashlib
     audio_bytes = await audio_file.read()
     audio_hash = hashlib.sha256(audio_bytes).hexdigest()
 
-    # 1. Ham içerik hash'ine göre duplicate kontrolü yapıyoruz.
-    existing = storage.get_recording_by_hash(audio_hash)
+    # 1. Ham içerik hash'ine göre (departman bazlı) duplicate kontrolü yapıyoruz.
+    existing = storage.get_recording_by_hash(audio_hash, workspace_id=workspace_id)
+    orig_filename = audio_file.filename
+    orig_ext = os.path.splitext(orig_filename)[1].lower()
 
     if existing:
         recording_id = existing['id']
         audio_path = existing['file_path']
         filename = os.path.basename(audio_path)
+        if orig_ext in VIDEO_EXTENSIONS and (not existing.get("video_path") or not Path(existing["video_path"]).exists()):
+            try:
+                saved_vid = save_video_for_playback(audio_bytes, orig_filename, str(uuid.uuid4())[:8])
+                storage.update_recording_video_path(recording_id, saved_vid)
+                print(f"[Upload-Diarization] Mevcut kayıt #{recording_id} için video eklendi: {saved_vid}")
+            except Exception as vid_err:
+                print(f"[Upload-Diarization] Mevcut kayda video eklenirken uyarı: {vid_err}")
         print(f"[Upload-Diarization] Audio hash {audio_hash} exists (ID: {recording_id}). Reusing recording.")
         storage.update_recording_status(recording_id, "uploaded")
     else:
-        # Ses dosyasını diskte sakla (ve gerekirse videoyu wav yap)
-        filename = audio_file.filename
-        ext = os.path.splitext(filename)[1].lower()
+        # Ses dosyasını diskte sakla (video ise videoyu da data/videos/ içinde koru)
+        filename = orig_filename
+        ext = orig_ext
+        saved_video_path = None
 
-        if ext in ['.mp4', '.mkv', '.avi', '.mov', '.flv', '.m4v', '.webm']:
+        if ext in VIDEO_EXTENSIONS:
             wav_filename = os.path.splitext(filename)[0] + ".wav"
             audio_path = str(AUDIO_DIR / wav_filename)
-            temp_video_path = str(AUDIO_DIR / f"temp_{filename}")
+            rec_uuid = str(uuid.uuid4())[:8]
 
             try:
-                with open(temp_video_path, "wb") as f:
-                    f.write(audio_bytes)
-
-                import subprocess
-                cmd = ['ffmpeg', '-y', '-i', temp_video_path, '-vn', '-acodec', 'pcm_s16le', '-ar', '16000', '-ac', '1', audio_path]
-                subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-
-                if os.path.exists(temp_video_path):
-                    os.remove(temp_video_path)
-
-                filename = wav_filename
+                saved_video_path = save_video_for_playback(audio_bytes, filename, rec_uuid)
+                extract_wav_from_video(saved_video_path, audio_path)
             except Exception as e:
-                if os.path.exists(temp_video_path):
-                    os.remove(temp_video_path)
+                if saved_video_path and os.path.exists(saved_video_path):
+                    os.remove(saved_video_path)
                 raise HTTPException(status_code=500, detail=f"Video dosyasından ses ayrıştırılamadı (ffmpeg hatası): {e}")
         else:
             audio_path = str(AUDIO_DIR / filename)
@@ -170,7 +384,9 @@ async def upload_diarization(audio_file: UploadFile = File(...), json_file: Uplo
                 file_name=filename,
                 file_path=audio_path,
                 status="uploaded",
-                audio_hash=audio_hash
+                audio_hash=audio_hash,
+                video_path=saved_video_path,
+                workspace_id=workspace_id,
             )
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Veritabanına kayıt eklenirken hata: {e}")
@@ -265,6 +481,24 @@ def get_audio(filename: str):
         return FileResponse(file_path)
 
     raise HTTPException(status_code=404, detail="Audio file not found")
+
+
+# ----------------------------
+# VIDEO FILE SERVING (Range / 206 destekli)
+# ----------------------------
+@app.get("/video/{recording_id}")
+def get_video(recording_id: int):
+    """Kayıt için saklanan video dosyasını (ileri/geri sarma destekli) servis eder."""
+    recording = storage.get_recording(recording_id)
+    if not recording or not recording.get("video_path"):
+        raise HTTPException(status_code=404, detail="Bu kayıt için video dosyası bulunamadı.")
+
+    video_path = Path(recording["video_path"])
+    if not video_path.exists():
+        raise HTTPException(status_code=404, detail="Video dosyası diskte bulunamadı.")
+
+    media_type = VIDEO_MIME_MAP.get(video_path.suffix.lower(), "video/mp4")
+    return FileResponse(str(video_path), media_type=media_type)
 
 # ----------------------------
 # RESULT ENDPOINT (Analiz Et, İyileştir ve Kaydet)
@@ -452,6 +686,8 @@ def recording_detail(recording_id: int):
     )
 
     diarization_runs = storage.get_diarization_runs_by_recording(recording_id)
+    available_translation_langs = storage.get_available_translation_langs(run_id) if run_id else []
+    has_video = bool(recording.get("video_path") and Path(recording["video_path"]).exists())
 
     return {
         "id": recording_id,
@@ -465,8 +701,401 @@ def recording_detail(recording_id: int):
         "segments": segments,
         "ai_results": ai_results,
         "auto_scan_active": auto_scan_active,
-        "diarization_runs": diarization_runs
+        "diarization_runs": diarization_runs,
+        "available_translation_langs": available_translation_langs,
+        "has_video": has_video,
+        "video_url": f"/video/{recording_id}" if has_video else None
     }
+
+# ----------------------------
+# TRANSLATION ENDPOINTS (0 LLM TOKEN — deep-translator + SQLite Cache)
+# ----------------------------
+@app.get("/translation-languages")
+def list_translation_languages():
+    """deep-translator tarafından desteklenen tüm dilleri döner."""
+    import translation_service
+    langs = translation_service.get_supported_languages()
+    return {"languages": langs, "total": len(langs)}
+
+
+@app.post("/translate/{recording_id}")
+async def translate_recording(recording_id: int, payload: dict):
+    """Kaydın aktif transkript segmentlerini hedef dile çevirir ve SQLite'ta önbelleğe alır."""
+    import translation_service
+
+    target_lang = (payload.get("target_lang") or "").strip()
+    force = bool(payload.get("force", False))
+
+    if not target_lang:
+        raise HTTPException(status_code=400, detail="target_lang parametresi gereklidir.")
+
+    if not translation_service.is_valid_language(target_lang):
+        raise HTTPException(status_code=400, detail=f"Desteklenmeyen dil kodu: {target_lang}")
+
+    recording = storage.get_recording(recording_id)
+    if not recording:
+        raise HTTPException(status_code=404, detail="Kayıt bulunamadı.")
+
+    run_id = storage.get_latest_run_id(recording_id)
+    if not run_id:
+        raise HTTPException(status_code=400, detail="Bu kayıt için henüz transkript verisi bulunamadı.")
+
+    segments = storage.get_segments_by_run(run_id)
+    if not segments:
+        return {
+            "status": "success",
+            "recording_id": recording_id,
+            "run_id": run_id,
+            "target_lang": target_lang,
+            "cached": True,
+            "available_langs": storage.get_available_translation_langs(run_id),
+            "translations": {}
+        }
+
+    # 1. Önbellekte hazır olan çevirileri getir
+    cached_map = {} if force else storage.get_translations_by_run(run_id, target_lang)
+
+    # 2. Eksik olan segmentleri bul
+    missing_segments = [
+        (seg["id"], seg.get("transcript_text") or "")
+        for seg in segments
+        if seg["id"] not in cached_map
+    ]
+
+    if not missing_segments:
+        return {
+            "status": "success",
+            "recording_id": recording_id,
+            "run_id": run_id,
+            "target_lang": target_lang,
+            "cached": True,
+            "available_langs": storage.get_available_translation_langs(run_id),
+            "translations": {str(k): v for k, v in cached_map.items()}
+        }
+
+    # 3. Eksik segmentleri ayrı thread'de çevir (her biten bloğu anında SQLite'a kaydeder)
+    def _save_batch(batch_items):
+        storage.save_segment_translations(batch_items, target_lang)
+
+    try:
+        newly_translated = await asyncio.to_thread(
+            translation_service.translate_segments,
+            missing_segments,
+            target_lang,
+            on_batch_done=_save_batch,
+        )
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Çeviri başarısız oldu: {err}")
+
+    for seg_id, tr_text in newly_translated:
+        cached_map[seg_id] = tr_text
+
+    return {
+        "status": "success",
+        "recording_id": recording_id,
+        "run_id": run_id,
+        "target_lang": target_lang,
+        "cached": False,
+        "available_langs": storage.get_available_translation_langs(run_id),
+        "translations": {str(k): v for k, v in cached_map.items()}
+    }
+
+
+# ----------------------------
+# EXPORT ENDPOINT (TXT, DOCX, PDF, SRT, JSON — Orijinal / Çeviri / Yan Yana)
+# ----------------------------
+@app.get("/export/{recording_id}")
+async def export_recording(
+    recording_id: int,
+    format: str = "txt",
+    mode: str = "original",
+    lang: Optional[str] = None,
+):
+    """Kaydın transkriptini seçilen formatta ve dil modunda dosya olarak indirir."""
+    import export_service
+    import translation_service
+
+    fmt = (format or "txt").lower().strip()
+    export_mode = (mode or "original").lower().strip()
+    target_lang = (lang or "").strip() or None
+
+    if fmt not in export_service.SUPPORTED_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Desteklenmeyen format: {fmt}. Desteklenenler: {', '.join(sorted(export_service.SUPPORTED_FORMATS))}",
+        )
+    if export_mode not in export_service.SUPPORTED_MODES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Desteklenmeyen mod: {export_mode}. Desteklenenler: original, translated, bilingual",
+        )
+
+    recording = storage.get_recording(recording_id)
+    if not recording:
+        raise HTTPException(status_code=404, detail="Kayıt bulunamadı.")
+
+    # Sunucu taraflı KVKK kontrolü: kaydın departmanında dışa aktarım kapalıysa reddet
+    if recording.get("workspace_id"):
+        ws = storage.get_workspace(recording["workspace_id"])
+        if ws and not ws.get("allow_export", True):
+            raise HTTPException(
+                status_code=403,
+                detail=f"{ws['code']} ({ws['name']}) departman ortamında KVKK politikası gereği dışa aktarım kapalıdır.",
+            )
+
+    run_id = storage.get_latest_run_id(recording_id)
+    if not run_id:
+        raise HTTPException(status_code=400, detail="Bu kayıt için henüz transkript verisi bulunamadı.")
+
+    segments = storage.get_segments_by_run(run_id)
+    if not segments:
+        raise HTTPException(status_code=400, detail="İndirilecek transkript segmenti bulunamadı.")
+
+    translations_map = {}
+    lang_name = None
+
+    if export_mode in ("translated", "bilingual"):
+        if not target_lang:
+            raise HTTPException(status_code=400, detail="Çeviri indirmek için 'lang' parametresi gereklidir.")
+        if not translation_service.is_valid_language(target_lang):
+            raise HTTPException(status_code=400, detail=f"Desteklenmeyen dil kodu: {target_lang}")
+
+        langs_list = translation_service.get_supported_languages()
+        lang_entry = next((item for item in langs_list if item["code"] == target_lang), None)
+        lang_name = lang_entry["name"] if lang_entry else target_lang.upper()
+
+        translations_map = storage.get_translations_by_run(run_id, target_lang)
+        missing_segments = [
+            (seg["id"], seg.get("transcript_text") or "")
+            for seg in segments
+            if seg["id"] not in translations_map
+        ]
+
+        if missing_segments:
+            def _save_batch(batch_items):
+                storage.save_segment_translations(batch_items, target_lang)
+
+            try:
+                newly_translated = await asyncio.to_thread(
+                    translation_service.translate_segments,
+                    missing_segments,
+                    target_lang,
+                    on_batch_done=_save_batch,
+                )
+                for seg_id, tr_text in newly_translated:
+                    translations_map[seg_id] = tr_text
+            except Exception as err:
+                raise HTTPException(status_code=500, detail=f"Çeviri hazırlanamadı: {err}")
+
+    try:
+        file_bytes, mime_type, download_name = await asyncio.to_thread(
+            export_service.generate_export,
+            recording,
+            segments,
+            fmt,
+            export_mode,
+            target_lang,
+            lang_name,
+            translations_map,
+        )
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"Dosya oluşturulamadı: {err}")
+
+    headers = {
+        "Content-Disposition": export_service.build_content_disposition(download_name)
+    }
+    return Response(content=file_bytes, media_type=mime_type, headers=headers)
+
+
+# ----------------------------
+# LIVE SUBTITLES ENDPOINT (WebVTT — Orijinal / Çeviri / İki Dil)
+# ----------------------------
+@app.get("/subtitles/{recording_id}.vtt")
+async def get_subtitles_vtt(
+    recording_id: int,
+    mode: str = "original",
+    lang: Optional[str] = None,
+    show_speaker: bool = True,
+):
+    """Video oynatıcıdaki <track> etiketi için akıllı 2 satırlık WebVTT (.vtt) altyazı döner."""
+    import export_service
+    import translation_service
+
+    sub_mode = (mode or "original").lower().strip()
+    target_lang = (lang or "").strip() or None
+
+    if sub_mode not in export_service.SUPPORTED_MODES:
+        raise HTTPException(status_code=400, detail=f"Desteklenmeyen altyazı modu: {sub_mode}")
+
+    recording = storage.get_recording(recording_id)
+    if not recording:
+        raise HTTPException(status_code=404, detail="Kayıt bulunamadı.")
+
+    run_id = storage.get_latest_run_id(recording_id)
+    if not run_id:
+        return Response(content=b"WEBVTT\n\n", media_type="text/vtt; charset=utf-8")
+
+    segments = storage.get_segments_by_run(run_id)
+    if not segments:
+        return Response(content=b"WEBVTT\n\n", media_type="text/vtt; charset=utf-8")
+
+    translations_map = {}
+    if sub_mode in ("translated", "bilingual"):
+        if not target_lang:
+            raise HTTPException(status_code=400, detail="Çeviri altyazısı için 'lang' parametresi gereklidir.")
+        if not translation_service.is_valid_language(target_lang):
+            raise HTTPException(status_code=400, detail=f"Desteklenmeyen dil kodu: {target_lang}")
+
+        translations_map = storage.get_translations_by_run(run_id, target_lang)
+        missing_segments = [
+            (seg["id"], seg.get("transcript_text") or "")
+            for seg in segments
+            if seg["id"] not in translations_map
+        ]
+        if missing_segments:
+            def _save_batch(batch_items):
+                storage.save_segment_translations(batch_items, target_lang)
+
+            try:
+                newly_translated = await asyncio.to_thread(
+                    translation_service.translate_segments,
+                    missing_segments,
+                    target_lang,
+                    on_batch_done=_save_batch,
+                )
+                for seg_id, tr_text in newly_translated:
+                    translations_map[seg_id] = tr_text
+            except Exception as err:
+                raise HTTPException(status_code=500, detail=f"Altyazı çevirisi hazırlanamadı: {err}")
+
+    vtt_bytes = export_service.generate_vtt(
+        segments=segments,
+        mode=sub_mode,
+        translations_map=translations_map,
+        show_speaker=show_speaker,
+    )
+    return Response(
+        content=vtt_bytes,
+        media_type="text/vtt; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+# ----------------------------
+# ENTERPRISE WORKSPACES / DEPARTMAN ORTAMLARI ENDPOINTS
+# ----------------------------
+from pydantic import BaseModel as _WorkspaceBaseModel
+from typing import List as _WorkspaceList
+
+
+class WorkspaceMemberPayload(_WorkspaceBaseModel):
+    full_name: str
+    email: Optional[str] = None
+    role: str = "member"  # "admin" | "member"
+
+
+class WorkspacePayload(_WorkspaceBaseModel):
+    name: str
+    code: str
+    source_type: str = "manual"           # "manual" | "auto_folder"
+    watch_folder_path: Optional[str] = None
+    ai_mode: str = "local"                # "local" | "cloud"
+    default_language: str = "tr"          # "tr" | "en"
+    allow_export: bool = True
+    members: _WorkspaceList[WorkspaceMemberPayload] = []
+
+
+def _validate_workspace_payload(payload: WorkspacePayload):
+    name = (payload.name or "").strip()
+    code = (payload.code or "").strip().upper()
+    if not name:
+        raise HTTPException(status_code=400, detail="Ortam / Departman adı zorunludur.")
+    if not code:
+        raise HTTPException(status_code=400, detail="Departman kodu zorunludur (örn. BT-01).")
+    if payload.source_type not in ("manual", "auto_folder"):
+        raise HTTPException(status_code=400, detail="Geçersiz kayıt kaynağı seçimi.")
+
+    watch_folder = (payload.watch_folder_path or "").strip() or None
+    if payload.source_type == "auto_folder" and not watch_folder:
+        raise HTTPException(
+            status_code=400,
+            detail="Otomatik Klasör İzleme seçildiğinde klasör yolu girilmelidir (örn. /kayitlar/bt/).",
+        )
+
+    if payload.ai_mode not in ("local", "cloud"):
+        raise HTTPException(status_code=400, detail="AI modu 'local' veya 'cloud' olmalıdır.")
+    if payload.default_language not in ("tr", "en"):
+        raise HTTPException(status_code=400, detail="Varsayılan dil 'tr' veya 'en' olmalıdır.")
+
+    cleaned_members = []
+    for m in payload.members:
+        fn = (m.full_name or "").strip()
+        if not fn:
+            continue
+        role = m.role if m.role in ("admin", "member") else "member"
+        cleaned_members.append({
+            "full_name": fn,
+            "email": (m.email or "").strip() or None,
+            "role": role,
+        })
+
+    return {
+        "name": name,
+        "code": code,
+        "source_type": payload.source_type,
+        "watch_folder_path": watch_folder if payload.source_type == "auto_folder" else None,
+        "ai_mode": payload.ai_mode,
+        "default_language": payload.default_language,
+        "allow_export": bool(payload.allow_export),
+        "members": cleaned_members,
+    }
+
+
+@app.get("/workspaces")
+def list_workspaces():
+    """Tüm departman / kurumsal çalışma ortamlarını döner."""
+    return storage.get_all_workspaces()
+
+
+@app.post("/workspaces")
+def create_workspace_endpoint(payload: WorkspacePayload):
+    """Sabit 5 alanlı şablonla yeni bir kurumsal departman ortamı oluşturur."""
+    import sqlite3
+    clean = _validate_workspace_payload(payload)
+    try:
+        ws = storage.create_workspace(**clean)
+        return {"status": "success", "workspace": ws}
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"'{clean['code']}' departman kodu zaten kullanılıyor. Lütfen benzersiz bir kod girin.",
+        )
+
+
+@app.put("/workspaces/{workspace_id}")
+def update_workspace_endpoint(workspace_id: int, payload: WorkspacePayload):
+    """Mevcut bir departman ortamının ayarlarını günceller."""
+    import sqlite3
+    clean = _validate_workspace_payload(payload)
+    try:
+        ws = storage.update_workspace(workspace_id, **clean)
+        if not ws:
+            raise HTTPException(status_code=404, detail="Departman ortamı bulunamadı.")
+        return {"status": "success", "workspace": ws}
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"'{clean['code']}' departman kodu başka bir departmanda kullanılıyor.",
+        )
+
+
+@app.delete("/workspaces/{workspace_id}")
+def delete_workspace_endpoint(workspace_id: int):
+    """Departman ortamını siler."""
+    deleted = storage.delete_workspace(workspace_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Departman ortamı bulunamadı.")
+    return {"status": "success", "message": "Departman ortamı silindi."}
 
 @app.post("/recording/{recording_id}/diarization-run/{run_id}/activate")
 def activate_diarization_run(recording_id: int, run_id: int):
@@ -575,9 +1204,12 @@ def delete_person_endpoint(person_id: int):
 active_tasks = set()
 
 @app.get("/jobs")
-def list_jobs():
-    """Sadece mevcut kayıtları listeler, arka planda işlem başlatmaz."""
-    return storage.get_all_recordings()
+def list_jobs(workspace_id: Optional[int] = None):
+    """Sadece mevcut kayıtları listeler (workspace_id verilirse o departmana ait kayıtları döner)."""
+    recs = storage.get_all_recordings(workspace_id=workspace_id)
+    for r in recs:
+        r["has_video"] = bool(r.get("video_path") and Path(r["video_path"]).exists())
+    return recs
 
 # ----------------------------
 # LIVE PREVIEW ENDPOINTS
@@ -736,7 +1368,7 @@ def import_segments_to_db(recording_id, json_path):
     return data_ingestion_service.import_and_process_segments(recording_id, json_path)
 
 @app.get("/global-stats")
-def global_stats():
+def global_stats(workspace_id: Optional[int] = None):
     import sqlite3
     from db import get_connection
     from collections import Counter
@@ -745,7 +1377,17 @@ def global_stats():
     conn = get_connection()
     cur = conn.cursor()
 
-    all_text = cur.execute("SELECT transcript_text FROM speaker_segments").fetchall()
+    if workspace_id is not None:
+        all_text = cur.execute("""
+            SELECT s.transcript_text
+            FROM speaker_segments s
+            JOIN diarization_runs d ON s.diarization_run_id = d.id
+            JOIN recordings r ON d.recording_id = r.id
+            WHERE r.workspace_id = ?
+        """, (workspace_id,)).fetchall()
+    else:
+        all_text = cur.execute("SELECT transcript_text FROM speaker_segments").fetchall()
+
     total_words = 0
     words_list = []
     stop_words = {'ve', 'bir', 'bu', 'ne', 'da', 'de', 'için', 'mi', 'mı', 'çok', 'her', 'şey', 'ki', 'ama', 'en', 'ise', 'kadar'}
@@ -761,34 +1403,59 @@ def global_stats():
 
     total_persons = cur.execute("SELECT COUNT(*) FROM persons").fetchone()[0]
 
-    analyzed_count = cur.execute("SELECT COUNT(DISTINCT recording_id) FROM ai_analysis").fetchone()[0]
+    if workspace_id is not None:
+        analyzed_count = cur.execute("""
+            SELECT COUNT(DISTINCT a.recording_id)
+            FROM ai_analysis a
+            JOIN recordings r ON a.recording_id = r.id
+            WHERE r.workspace_id = ?
+        """, (workspace_id,)).fetchone()[0]
 
-    unidentified_row = cur.execute("""
-        SELECT COUNT(DISTINCT speaker_label)
-        FROM speaker_segments
-        WHERE verified_person_id IS NULL
-        AND (speaker_label LIKE '%Bilinmeyen%' OR speaker_label LIKE 'SPEAKER_%')
-    """).fetchone()
+        unidentified_row = cur.execute("""
+            SELECT COUNT(DISTINCT r.id || '_' || s.speaker_label)
+            FROM speaker_segments s
+            JOIN diarization_runs d ON s.diarization_run_id = d.id
+            JOIN recordings r ON d.recording_id = r.id
+            WHERE r.workspace_id = ?
+              AND s.verified_person_id IS NULL
+              AND s.auto_person_id IS NULL
+              AND (s.speaker_label LIKE '%Bilinmeyen%' OR s.speaker_label LIKE 'SPEAKER_%')
+        """, (workspace_id,)).fetchone()
+        stats = cur.execute(
+            "SELECT COUNT(*) as total, SUM(duration_seconds) as duration FROM recordings WHERE workspace_id = ?",
+            (workspace_id,),
+        ).fetchone()
+        top_speakers_rows = cur.execute("""
+            SELECT p.full_name, SUM(COALESCE(s.duration_seconds, s.end_time - s.start_time, 0)) as total_duration
+            FROM speaker_segments s
+            JOIN diarization_runs d ON s.diarization_run_id = d.id
+            JOIN recordings r ON d.recording_id = r.id
+            JOIN persons p ON s.verified_person_id = p.id
+            WHERE r.workspace_id = ?
+            GROUP BY p.full_name
+            ORDER BY total_duration DESC
+            LIMIT 5
+        """, (workspace_id,)).fetchall()
+    else:
+        analyzed_count = cur.execute("SELECT COUNT(DISTINCT recording_id) FROM ai_analysis").fetchone()[0]
+
+        unidentified_row = cur.execute("""
+            SELECT COUNT(DISTINCT speaker_label)
+            FROM speaker_segments
+            WHERE verified_person_id IS NULL
+              AND (speaker_label LIKE '%Bilinmeyen%' OR speaker_label LIKE 'SPEAKER_%')
+        """).fetchone()
+        stats = cur.execute("SELECT COUNT(*) as total, SUM(duration_seconds) as duration FROM recordings").fetchone()
+        top_speakers_rows = cur.execute("""
+            SELECT p.full_name, SUM(COALESCE(s.duration_seconds, s.end_time - s.start_time, 0)) as total_duration
+            FROM speaker_segments s
+            JOIN persons p ON s.verified_person_id = p.id
+            GROUP BY p.full_name
+            ORDER BY total_duration DESC
+            LIMIT 5
+        """).fetchall()
+
     unidentified_count = unidentified_row[0] if unidentified_row else 0
-
-    top_speaker_row = cur.execute("""
-        SELECT p.full_name, COUNT(*) as count
-        FROM speaker_segments s
-        JOIN persons p ON s.verified_person_id = p.id
-        GROUP BY p.full_name
-        ORDER BY count DESC LIMIT 1
-    """).fetchone()
-
-    top_speaker = top_speaker_row['full_name'] if top_speaker_row else "Tanımlanmadı"
-    stats = cur.execute("SELECT COUNT(*) as total, SUM(duration_seconds) as duration FROM recordings").fetchone()
-    top_speakers_rows = cur.execute("""
-        SELECT p.full_name, SUM(COALESCE(s.duration_seconds, s.end_time - s.start_time, 0)) as total_duration
-        FROM speaker_segments s
-        JOIN persons p ON s.verified_person_id = p.id
-        GROUP BY p.full_name
-        ORDER BY total_duration DESC
-        LIMIT 5
-    """).fetchall()
     top_speakers = [{"name": r['full_name'], "count": round(r['total_duration'] / 60, 1)} for r in top_speakers_rows]
 
     conn.close()
@@ -835,26 +1502,43 @@ async def chat_with_recording(recording_id: int, payload: dict):
 # UNIDENTIFIED SEGMENTS ENDPOINT
 # ----------------------------
 @app.get("/unidentified-segments")
-def get_unidentified_segments():
-    """Sistemdeki tüm tanımlanmamış (Bilinmeyen/SPEAKER_) konuşmacı segmentlerini döner."""
+def get_unidentified_segments(workspace_id: Optional[int] = None):
+    """Sistemdeki (veya seçili departmandaki) tanımlanmamış konuşmacı segmentlerini döner."""
     from db import get_connection
     conn = get_connection()
     cur = conn.cursor()
 
-    query = """
-        SELECT s.id as segment_id, s.speaker_label, s.start_time, s.end_time,
-               s.duration_seconds, s.transcript_text, s.confidence,
-               s.diarization_run_id as run_id,
-               r.id as recording_id, r.file_name, r.file_path, r.duration_seconds as recording_duration
-        FROM speaker_segments s
-        JOIN diarization_runs d ON s.diarization_run_id = d.id
-        JOIN recordings r ON d.recording_id = r.id
-        WHERE s.verified_person_id IS NULL
-        AND s.auto_person_id IS NULL
-        AND (s.speaker_label LIKE '%Bilinmeyen%' OR s.speaker_label LIKE 'SPEAKER_%')
-        ORDER BY r.file_name, s.speaker_label, s.start_time
-    """
-    rows = cur.execute(query).fetchall()
+    if workspace_id is not None:
+        query = """
+            SELECT s.id as segment_id, s.speaker_label, s.start_time, s.end_time,
+                   s.duration_seconds, s.transcript_text, s.confidence,
+                   s.diarization_run_id as run_id,
+                   r.id as recording_id, r.file_name, r.file_path, r.duration_seconds as recording_duration
+            FROM speaker_segments s
+            JOIN diarization_runs d ON s.diarization_run_id = d.id
+            JOIN recordings r ON d.recording_id = r.id
+            WHERE r.workspace_id = ?
+              AND s.verified_person_id IS NULL
+              AND s.auto_person_id IS NULL
+              AND (s.speaker_label LIKE '%Bilinmeyen%' OR s.speaker_label LIKE 'SPEAKER_%')
+            ORDER BY r.file_name, s.speaker_label, s.start_time
+        """
+        rows = cur.execute(query, (workspace_id,)).fetchall()
+    else:
+        query = """
+            SELECT s.id as segment_id, s.speaker_label, s.start_time, s.end_time,
+                   s.duration_seconds, s.transcript_text, s.confidence,
+                   s.diarization_run_id as run_id,
+                   r.id as recording_id, r.file_name, r.file_path, r.duration_seconds as recording_duration
+            FROM speaker_segments s
+            JOIN diarization_runs d ON s.diarization_run_id = d.id
+            JOIN recordings r ON d.recording_id = r.id
+            WHERE s.verified_person_id IS NULL
+              AND s.auto_person_id IS NULL
+              AND (s.speaker_label LIKE '%Bilinmeyen%' OR s.speaker_label LIKE 'SPEAKER_%')
+            ORDER BY r.file_name, s.speaker_label, s.start_time
+        """
+        rows = cur.execute(query).fetchall()
 
     groups = {}
     for row in rows:
@@ -1077,5 +1761,5 @@ if __name__ == "__main__":
         port=8000, 
         reload=True,
         reload_dirs=[str(Path(__file__).resolve().parent)],
-        reload_excludes=["*.db", "*.wav", "*.mp3", "*.json", "**/data/*", "**/vector_db/*"]
+        reload_excludes=["*.db", "*.wav", "*.mp3", "*.mp4", "*.webm", "*.mkv", "*.mov", "*.m4v", "*.avi", "*.json", "**/data/*", "**/vector_db/*"]
     )
