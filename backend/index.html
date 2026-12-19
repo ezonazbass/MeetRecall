@@ -1576,13 +1576,680 @@
             background: #fffbeb;
             transform: translateY(-2px);
         }
+
+        /* --- SADE BEYAZ & MAVİ 6 ADIMLI DEPARTMAN KURULUM SİHİRBAZI --- */
+        .ob-page {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 0.5rem 0 3.5rem 0;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .ob-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 1.25rem;
+        }
+        .ob-back-link {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            color: #1e40af;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.15s;
+        }
+        .ob-back-link:hover {
+            background: #eff6ff;
+        }
+        .ob-stepper {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 14px;
+            padding: 10px 12px;
+            margin-bottom: 1.25rem;
+        }
+        .ob-step-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            text-align: center;
+        }
+        .ob-step-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            background: #ffffff;
+            color: #64748b;
+            font-size: 0.74rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .ob-step-item.active .ob-step-circle {
+            border-color: #2563eb;
+            background: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+        }
+        .ob-step-item.done .ob-step-circle {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #2563eb;
+        }
+        .ob-step-label {
+            font-size: 0.67rem;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .ob-step-item.active .ob-step-label {
+            color: #1d4ed8;
+            font-weight: 800;
+        }
+        .ob-step-item.done .ob-step-label {
+            color: #3b82f6;
+        }
+        .ob-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 20px;
+            padding: 2rem 2.2rem;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.06);
+        }
+        .ob-card-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0 0 6px 0;
+            letter-spacing: -0.3px;
+        }
+        .ob-card-sub {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin: 0 0 1.6rem 0;
+            line-height: 1.5;
+        }
+        .ob-field {
+            margin-bottom: 1.15rem;
+        }
+        .ob-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .ob-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+            font-family: inherit;
+            font-size: 0.86rem;
+            outline: none;
+            transition: all 0.15s;
+        }
+        .ob-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .ob-input[readonly], .ob-input.locked {
+            background: #f1f5f9;
+            color: #475569;
+            border-color: #e2e8f0;
+            cursor: not-allowed;
+        }
+        .ob-btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 11px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+        .ob-btn-primary:hover:not(:disabled) {
+            background: #1d4ed8;
+        }
+        .ob-btn-primary:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+        .ob-btn-secondary {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 11px 18px;
+            border-radius: 11px;
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.15s;
+        }
+        .ob-btn-secondary:hover {
+            background: #f8fafc;
+        }
+        .ob-btn-ghost {
+            background: transparent;
+            color: #2563eb;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ob-btn-ghost:hover {
+            background: #eff6ff;
+        }
+        .ob-alert-info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .ob-alert-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .ob-radio-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ob-radio-opt {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .ob-radio-opt:hover {
+            border-color: #93c5fd;
+        }
+        .ob-radio-opt.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .ob-emp-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+        }
+        .ob-emp-table th {
+            text-align: left;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .ob-emp-table td {
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.82rem;
+            color: #0f172a;
+            vertical-align: middle;
+        }
+        .ob-summary-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #f8fafc;
+            border: 1px solid #dbeafe;
+            border-radius: 14px;
+            padding: 1.15rem 1.3rem;
+            margin-bottom: 1.4rem;
+        }
+        .ob-summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.83rem;
+        }
+        .ob-summary-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .ob-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 1.6rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid #f1f5f9;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 700px) {
+            .ob-stepper {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .ob-card {
+                padding: 1.4rem;
+            }
+        }
+
+        /* 2 KAPILI KURUMSAL GİRİŞ PORTALI (BEYAZ & MAVİ) */
+        .login-shell {
+            min-height: calc(100vh - 4rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem 3rem;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 470px;
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 24px;
+            padding: 2rem 2.1rem;
+            box-shadow: 0 18px 46px rgba(37, 99, 235, 0.09);
+        }
+        .login-brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 1.4rem;
+        }
+        .login-brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #2563eb;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.15rem;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+        }
+        .login-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 5px;
+            border-radius: 14px;
+            margin-bottom: 1.35rem;
+        }
+        .login-tab {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 800;
+            padding: 11px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.16s ease;
+        }
+        .login-tab:hover {
+            color: #1d4ed8;
+        }
+        .login-tab.active {
+            background: #ffffff;
+            color: #1d4ed8;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+        }
+        .sidebar-user-card {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow: hidden;
+        }
+        .sidebar-user-top {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .sidebar-user-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .sidebar-user-meta {
+            display: none;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+        }
+        .sidebar:hover .sidebar-user-meta {
+            display: flex;
+        }
+        .sidebar-logout-btn {
+            width: 100%;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            background: rgba(239, 68, 68, 0.14);
+            color: #fecaca;
+            font-family: inherit;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: background 0.15s;
+        }
+        .sidebar-logout-btn:hover {
+            background: rgba(239, 68, 68, 0.28);
+            color: #ffffff;
+        }
+        .sidebar-logout-btn span {
+            display: none;
+        }
+        .sidebar:hover .sidebar-logout-btn span {
+            display: inline;
+        }
+
+        /* 3 SÜTUNLU DEPARTMAN STÜDYO ANA EKRANI (BEYAZ & MAVİ) */
+        .ws-studio-shell {
+            animation: fadeIn 0.25s ease-out;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: calc(100vh - 3.2rem);
+            min-height: 640px;
+        }
+        .ws-studio-topbar {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.05);
+        }
+        .ws-studio-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 245px minmax(0, 1fr) 300px;
+            gap: 12px;
+        }
+        .ws-col-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.025);
+        }
+        .ws-col-head {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .ws-col-title {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .ws-col-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 0.75rem 0.85rem;
+        }
+        /* Sol Sütun: Önceki Kayıtlar (Alt Alta) */
+        .ws-rec-item {
+            width: 100%;
+            text-align: left;
+            padding: 10px 11px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid transparent;
+            background: #f8fafc;
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: all 0.15s;
+            margin-bottom: 7px;
+        }
+        .ws-rec-item:hover {
+            border-color: #bfdbfe;
+            background: #ffffff;
+        }
+        .ws-rec-item.active {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            border-left: 3px solid #2563eb;
+        }
+        /* Orta Sütun: Mevcut Kayıt (Üst) + Analizler (Alt) */
+        .ws-center-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .ws-active-meeting-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 18px;
+            padding: 1rem 1.2rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.04);
+        }
+        .ws-analysis-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 220px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.025);
+        }
+        .ws-analysis-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .ws-analysis-tab {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 9px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+        .ws-analysis-tab:hover {
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+        .ws-analysis-tab.active {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        /* Sağ Sütun: Yarı Yarıya (50% Kullanıcılar / 50% To-Do List) */
+        .ws-right-split {
+            display: grid;
+            grid-template-rows: 1fr 1fr;
+            gap: 12px;
+            min-height: 0;
+            height: 100%;
+        }
+        .ws-board-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            margin-bottom: 6px;
+            transition: border-color 0.15s;
+        }
+        .ws-board-row:hover {
+            border-color: #bfdbfe;
+        }
+        .ws-board-row.done {
+            background: #f8fafc;
+            opacity: 0.7;
+        }
+        .ws-check-btn {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 2px solid #93c5fd;
+            background: #ffffff;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.62rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 2px;
+            transition: all 0.15s;
+        }
+        .ws-check-btn.checked {
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+        .ws-check-btn:disabled {
+            cursor: default;
+            opacity: 0.6;
+        }
+        .ws-todo-footer {
+            padding: 0.65rem 0.8rem;
+            border-top: 1px solid #f1f5f9;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        @media (max-width: 1120px) {
+            .ws-studio-shell {
+                height: auto;
+            }
+            .ws-studio-grid {
+                grid-template-columns: 1fr;
+            }
+            .ws-right-split {
+                grid-template-rows: auto auto;
+            }
+        }
     </style>
 </head>
 
 <body>
 
     <div class="sidebar">
-        <div class="logo" style="margin-bottom:1.6rem; cursor:pointer;" onclick="loadWorkspaces()" title="Departman Merkezine Dön"><span class="short-logo">M</span><span class="full-logo">MeetRecall</span></div>
+        <div class="logo" style="margin-bottom:1.6rem; cursor:pointer;" onclick="isCurrentUserManager() ? loadWorkspaces() : loadDashboard()" title="Ana Sayfa"><span class="short-logo">M</span><span class="full-logo">MeetRecall</span></div>
 
         <!-- AKTİF DEPARTMAN / ORTAM DEĞİŞTİRİCİ -->
         <div class="sidebar-ws-box" id="sidebarWsSwitcherWrap">
@@ -1607,12 +2274,24 @@
                     class="fas fa-user-friends"></i><span>Konuşmacılar</span><em id="navIdentifyBadge" class="nav-count-badge">0</em></button>
         </div>
 
-        <!-- ALT ORTAM KONTROLLERİ -->
+        <!-- ALT ORTAM KONTROLLERİ & AKTİF OTURUM -->
         <div class="sidebar-bottom-nav">
             <button class="nav-link" id="navWsSettings" onclick="openCurrentWorkspaceSettings()" style="margin-bottom:8px; height:44px;"><i
                     class="fas fa-sliders-h"></i><span>Ortam Ayarları</span></button>
-            <button class="nav-link" id="navAllWorkspaces" onclick="loadWorkspaces()" style="margin-bottom:0; height:44px;"><i
+            <button class="nav-link" id="navAllWorkspaces" onclick="loadWorkspaces()" style="margin-bottom:8px; height:44px;"><i
                     class="fas fa-building"></i><span>Tüm Departmanlar</span></button>
+            <div id="sidebarUserCard" class="sidebar-user-card" style="display:none;">
+                <div class="sidebar-user-top">
+                    <div id="sidebarUserAvatar" class="sidebar-user-avatar">U</div>
+                    <div class="sidebar-user-meta">
+                        <span id="sidebarUserName" style="font-size:0.75rem; font-weight:800; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">-</span>
+                        <span id="sidebarUserRole" style="font-size:0.63rem; color:#93c5fd; font-weight:700;">-</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-logout-btn" onclick="logoutUser()" title="Oturumu Kapat ve Hesap Değiştir">
+                    <i class="fas fa-sign-out-alt"></i><span>Çıkış Yap</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1724,42 +2403,35 @@
                 updateSidebarIdentifyBadge(stats.unidentified_count || 0);
 
                 const activeWs = getActiveWorkspace();
-                const wsBannerHtml = activeWs ? `
-                    <div class="ws-context-bar">
-                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                            <span class="ws-code-badge">${escapeTranslationHtml(activeWs.code)}</span>
-                            <span style="font-size:1.05rem; font-weight:900; color:var(--bg-dark);">${escapeTranslationHtml(activeWs.name)}</span>
-                            <span class="ws-pill ${activeWs.ai_mode === 'local' ? 'ws-pill-local' : 'ws-pill-cloud'}">
-                                <i class="fas ${activeWs.ai_mode === 'local' ? 'fa-server' : 'fa-cloud'}"></i>
-                                ${activeWs.ai_mode === 'local' ? 'Kurum İçi (Lokal)' : 'Bulut API'}
-                            </span>
-                            <span class="ws-pill ws-pill-lang">${(activeWs.default_language || 'tr').toUpperCase()}</span>
-                            <span class="ws-pill ${activeWs.allow_export ? 'ws-pill-ok' : 'ws-pill-lock'}">
-                                <i class="fas ${activeWs.allow_export ? 'fa-check-circle' : 'fa-lock'}"></i>
-                                ${activeWs.allow_export ? 'Dışa Aktarım İzinli' : 'KVKK: Dışa Aktarım Kısıtlı'}
-                            </span>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <button type="button" onclick="openUploadModal()" style="background:var(--bg-dark); color:#fff; border:none; padding:9px 16px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px;">
-                                <i class="fas fa-cloud-upload-alt" style="color:var(--primary);"></i> Yeni Kayıt Yükle
-                            </button>
-                            <button type="button" onclick="openCurrentWorkspaceSettings()" style="background:#f1f5f9; color:var(--bg-dark); border:none; padding:9px 13px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:700; cursor:pointer;" title="Ortam Ayarları">
-                                <i class="fas fa-sliders-h"></i>
-                            </button>
-                        </div>
-                    </div>
-                ` : `
+
+                // Eğer bir departman ortamının içindeysek: 3 Sütunlu Beyaz & Mavi Departman Stüdyo Ekranını yükle
+                if (activeWs) {
+                    const ovRes = await fetch(`${API}/workspaces/${activeWs.id}/overview`);
+                    if (ovRes.ok) {
+                        wsOverviewCache = await ovRes.json();
+                        wsMeetingSearchQuery = '';
+                        wsAnalysisLoadingKey = null;
+                        updateSidebarIdentifyBadge(wsOverviewCache.kpis?.unidentified_count || 0);
+                        renderActiveWorkspaceHome(wsOverviewCache);
+                        return;
+                    }
+                }
+
+                const wsBannerHtml = `
                     <div class="ws-context-bar">
                         <div style="display:flex; align-items:center; gap:10px;">
                             <span class="ws-code-badge">ARŞİV</span>
                             <span style="font-size:1rem; font-weight:800; color:var(--bg-dark);">Genel Arşiv (Tüm Kayıtlar)</span>
                         </div>
-                        <div style="display:flex; align-items:center; gap:8px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" onclick="openOnboardingWizard()" style="background:#2563eb; color:#ffffff; border:none; padding:9px 16px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px; box-shadow:0 6px 16px rgba(37,99,235,0.22);">
+                                <i class="fas fa-plus-circle"></i> Yeni Ortam Ekle
+                            </button>
                             <button type="button" onclick="openUploadModal()" style="background:var(--bg-dark); color:#fff; border:none; padding:9px 16px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px;">
                                 <i class="fas fa-cloud-upload-alt" style="color:var(--primary);"></i> Yeni Kayıt Yükle
                             </button>
-                            <button type="button" onclick="loadWorkspaces()" style="background:var(--primary-light); color:var(--primary-dark); border:none; padding:9px 14px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer;">
-                                <i class="fas fa-building"></i> Departman Seç
+                            <button type="button" onclick="loadWorkspaces()" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:9px 14px; border-radius:11px; font-family:inherit; font-size:0.78rem; font-weight:800; cursor:pointer;">
+                                <i class="fas fa-building"></i> Departmanlar
                             </button>
                         </div>
                     </div>
@@ -4505,10 +5177,12 @@
 
         function updateSidebarWorkspaceUI() {
             const ws = getActiveWorkspace();
+            const isMgr = isCurrentUserManager();
             const codeEl = document.getElementById('sidebarWsCodeMini');
             const nameEl = document.getElementById('sidebarWsNameText');
             const metaEl = document.getElementById('sidebarWsMetaText');
             const settingsBtn = document.getElementById('navWsSettings');
+            const allWsBtn = document.getElementById('navAllWorkspaces');
 
             if (ws) {
                 if (codeEl) codeEl.textContent = (ws.code || 'ORT').slice(0, 5);
@@ -4516,13 +5190,15 @@
                 const modeLabel = ws.ai_mode === 'local' ? 'Lokal AI' : 'Bulut AI';
                 const kvkkLabel = ws.allow_export ? (ws.default_language || 'tr').toUpperCase() : '🔒 KVKK';
                 if (metaEl) metaEl.textContent = `${modeLabel} • ${kvkkLabel}`;
-                if (settingsBtn) settingsBtn.style.display = 'flex';
+                if (settingsBtn) settingsBtn.style.display = isMgr ? 'flex' : 'none';
             } else {
                 if (codeEl) codeEl.textContent = 'ARŞ';
                 if (nameEl) nameEl.textContent = 'Genel Arşiv';
                 if (metaEl) metaEl.textContent = 'Tüm Kayıtlar';
                 if (settingsBtn) settingsBtn.style.display = 'none';
             }
+            if (allWsBtn) allWsBtn.style.display = isMgr ? 'flex' : 'none';
+            updateSidebarUserUI();
         }
 
         function toggleSidebarWsDropdown(event) {
@@ -4532,6 +5208,26 @@
             const isOpen = dd.classList.contains('open');
             dd.classList.remove('open');
             if (isOpen) return;
+
+            const isMgr = isCurrentUserManager();
+            const activeWs = getActiveWorkspace();
+
+            if (!isMgr) {
+                dd.innerHTML = `
+                    <div style="font-size:0.62rem; font-weight:800; color:#94a3b8; text-transform:uppercase; padding:4px 8px 6px;">Departmanınız</div>
+                    ${activeWs ? `
+                        <div class="sidebar-ws-drop-item active" style="cursor:default;">
+                            <span style="display:flex; align-items:center; gap:7px; min-width:0;">
+                                <span style="font-family:monospace; font-size:0.66rem; background:rgba(255,255,255,0.1); padding:2px 5px; border-radius:5px;">${escapeTranslationHtml(activeWs.code)}</span>
+                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeTranslationHtml(activeWs.name)}</span>
+                            </span>
+                        </div>
+                    ` : ''}
+                    <div style="font-size:0.68rem; color:#94a3b8; padding:6px 8px; line-height:1.4;">Çalışan hesabınız yalnızca kendi departman ortamınıza erişebilir.</div>
+                `;
+                dd.classList.add('open');
+                return;
+            }
 
             const itemsHtml = workspacesCache.map(w => `
                 <button type="button" class="sidebar-ws-drop-item ${activeWorkspaceId === w.id ? 'active' : ''}"
@@ -4551,7 +5247,7 @@
                 <button type="button" class="sidebar-ws-drop-item ${!activeWorkspaceId ? 'active' : ''}" onclick="enterWorkspace(null)">
                     <span><i class="fas fa-archive" style="margin-right:6px;"></i> Genel Arşiv</span>
                 </button>
-                <button type="button" class="sidebar-ws-drop-item" style="color:var(--primary);" onclick="document.getElementById('sidebarWsDropdown').classList.remove('open'); openWorkspaceSetupModal();">
+                <button type="button" class="sidebar-ws-drop-item" style="color:var(--primary);" onclick="document.getElementById('sidebarWsDropdown').classList.remove('open'); openOnboardingWizard();">
                     <span><i class="fas fa-plus" style="margin-right:6px;"></i> Yeni Departman</span>
                 </button>
             `;
@@ -4566,12 +5262,16 @@
         });
 
         function openCurrentWorkspaceSettings() {
+            if (!isCurrentUserManager()) {
+                showToast('Ortam ayarlarını yalnızca departman müdürü değiştirebilir.', 'warning');
+                return;
+            }
             const ws = getActiveWorkspace();
             if (!ws) {
                 loadWorkspaces();
                 return;
             }
-            openWorkspaceSetupModal(ws.id);
+            loadWorkspaceSettingsPage(ws.id);
         }
 
         function enterWorkspace(workspaceId) {
@@ -5235,9 +5935,1721 @@
             }
         }
 
+        // =========================================================================
+        // 6 ADIMLI DEPARTMAN KURULUM SİHİRBAZI (BEYAZ & MAVİ SADE TASARIM)
+        // =========================================================================
+        let obWizardState = null;
+
+        function createFreshOnboardingState() {
+            return {
+                step: 1,
+                employee: null,
+                department_name: '',
+                generated_code: '',
+                description: '',
+                parent_unit: '',
+                members: [],
+                content_visibility: 'attended_only',
+                manager_sees_transcript: true,
+                meeting_source: 'meetrecall_transcript',
+                hasResumedDraft: false,
+                authError: '',
+                createdWorkspace: null,
+                createdMessage: '',
+                demoOpen: false,
+                demoEmployees: []
+            };
+        }
+
+        function openOnboardingWizard() {
+            document.body.classList.remove('hub-mode');
+            stopBackgroundAutoScanPolling();
+            setActiveNav('navDash');
+            obWizardState = createFreshOnboardingState();
+            renderOnboardingWizard();
+        }
+
+        function renderOnboardingStepper(currentStep) {
+            const labels = [
+                'Kimlik',
+                'Departman',
+                'Çalışanlar',
+                'Ayarlar',
+                'Özet',
+                'Sonuç'
+            ];
+            return `
+                <div class="ob-stepper">
+                    ${labels.map((lbl, idx) => {
+                        const num = idx + 1;
+                        const cls = num === currentStep ? 'active' : (num < currentStep ? 'done' : '');
+                        const inner = num < currentStep ? '<i class="fas fa-check" style="font-size:0.65rem;"></i>' : String(num);
+                        return `
+                            <div class="ob-step-item ${cls}">
+                                <div class="ob-step-circle">${inner}</div>
+                                <span class="ob-step-label">${lbl}</span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderOnboardingWizard() {
+            const view = document.getElementById('dynamicView');
+            if (!view || !obWizardState) return;
+            const st = obWizardState;
+
+            let bodyHtml = '';
+
+            // --- ADIM 1: KİMLİK DOĞRULAMA ---
+            if (st.step === 1) {
+                const demoListHtml = st.demoOpen ? `
+                    <div style="margin-top:10px; background:#f8fafc; border:1px solid #dbeafe; border-radius:12px; padding:10px 12px; font-size:0.75rem;">
+                        <div style="font-weight:800; color:#1e40af; margin-bottom:6px;">Hazır Kurum Dizini (Tüm şifreler: <code>123456</code>)</div>
+                        <div style="display:flex; flex-direction:column; gap:5px;">
+                            ${(st.demoEmployees || []).map(emp => `
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 7px; background:#fff; border-radius:8px; border:1px solid #e2e8f0;">
+                                    <span>
+                                        <strong style="font-family:monospace; color:#1d4ed8;">${escapeTranslationHtml(emp.employee_id)}</strong>
+                                        — ${escapeTranslationHtml(emp.full_name)}
+                                        <span style="color:#64748b;">(${escapeTranslationHtml(emp.department_name)} • ${emp.is_manager ? 'Müdür' : 'Çalışan'})</span>
+                                    </span>
+                                    <button type="button" class="ob-btn-ghost" style="padding:3px 8px; font-size:0.7rem;" onclick="fillWizardDemoUser('${emp.employee_id}')">Doldur</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
+                bodyHtml = `
+                    <h2 class="ob-card-title">Kimlik Doğrulama</h2>
+                    <p class="ob-card-sub">Yeni departman ortamı kurmak için kurum çalışan ID'niz ve şifrenizle doğrulama yapın. Sistem yetkinizi ve departman durumunu otomatik kontrol eder.</p>
+
+                    ${st.authError ? `<div class="ob-alert-error"><i class="fas fa-exclamation-circle"></i><span>${escapeTranslationHtml(st.authError)}</span></div>` : ''}
+
+                    <form onsubmit="submitWizardAuth(event)">
+                        <div class="ob-field">
+                            <label class="ob-label" for="obEmpId">Çalışan ID *</label>
+                            <input type="text" id="obEmpId" class="ob-input" required placeholder="Örn. EMP-1001" style="text-transform:uppercase; font-family:monospace; font-weight:700;">
+                        </div>
+                        <div class="ob-field">
+                            <label class="ob-label" for="obEmpPassword">Şifre *</label>
+                            <input type="password" id="obEmpPassword" class="ob-input" required placeholder="Kurum şifrenizi girin">
+                        </div>
+
+                        <div style="margin-top:0.5rem;">
+                            <button type="button" class="ob-btn-ghost" onclick="toggleWizardDemoDirectory()">
+                                <i class="fas fa-address-book"></i> ${st.demoOpen ? 'Hazır Çalışan Listesini Gizle' : 'Hazır Çalışan ID Listesini Göster (Demo)'}
+                            </button>
+                            ${demoListHtml}
+                        </div>
+
+                        <div class="ob-footer">
+                            <button type="button" class="ob-btn-secondary" onclick="loadDashboard()">Vazgeç</button>
+                            <button type="submit" id="obAuthBtn" class="ob-btn-primary">
+                                Doğrula ve Devam Et <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </form>
+                `;
+            }
+
+            // --- ADIM 2: DEPARTMAN BİLGİLERİ ---
+            else if (st.step === 2) {
+                bodyHtml = `
+                    <h2 class="ob-card-title">Departman Bilgileri</h2>
+                    <p class="ob-card-sub">Departman adı, sistem kodu ve müdür bilgisi kurum dizininden otomatik alınır ve değiştirilemez.</p>
+
+                    ${st.hasResumedDraft ? `
+                        <div class="ob-alert-info">
+                            <span><i class="fas fa-history" style="margin-right:6px;"></i> Kayıtlı kurulum taslağınız yüklendi. Kaldığınız yerden devam edebilirsiniz.</span>
+                            <button type="button" class="ob-btn-ghost" onclick="discardWizardDraft()">Sıfırdan Başla</button>
+                        </div>
+                    ` : ''}
+
+                    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+                        <div class="ob-field">
+                            <label class="ob-label"><i class="fas fa-lock" style="color:#94a3b8; margin-right:4px;"></i> Departman Adı</label>
+                            <input type="text" class="ob-input locked" readonly value="${escapeTranslationHtml(st.department_name)}">
+                        </div>
+                        <div class="ob-field">
+                            <label class="ob-label"><i class="fas fa-lock" style="color:#94a3b8; margin-right:4px;"></i> Departman Kodu (Sistem Üretir)</label>
+                            <input type="text" class="ob-input locked" readonly style="font-family:monospace; font-weight:800; color:#1d4ed8;" value="${escapeTranslationHtml(st.generated_code)}">
+                        </div>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label"><i class="fas fa-lock" style="color:#94a3b8; margin-right:4px;"></i> Departman Müdürü</label>
+                        <input type="text" class="ob-input locked" readonly value="${escapeTranslationHtml(st.employee?.full_name || '')} (${escapeTranslationHtml(st.employee?.employee_id || '')})">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="obDescInput">Açıklama <span style="color:#94a3b8; font-weight:500;">(İsteğe bağlı)</span></label>
+                        <textarea id="obDescInput" class="ob-input" rows="2" placeholder="Departman çalışma kapsamı hakkında kısa not..." oninput="obWizardState.description = this.value">${escapeTranslationHtml(st.description)}</textarea>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="obParentUnitInput">Bağlı Olduğu Üst Birim <span style="color:#94a3b8; font-weight:500;">(İsteğe bağlı)</span></label>
+                        <input type="text" id="obParentUnitInput" class="ob-input" placeholder="Örn. Bilgi Teknolojileri Genel Müdür Yardımcılığı" value="${escapeTranslationHtml(st.parent_unit)}" oninput="obWizardState.parent_unit = this.value">
+                    </div>
+
+                    <div class="ob-footer">
+                        <button type="button" class="ob-btn-secondary" onclick="saveWizardDraftAndExit()">
+                            <i class="fas fa-save"></i> Taslağı Kaydet ve Çık
+                        </button>
+                        <button type="button" class="ob-btn-primary" onclick="goToWizardStep(3)">
+                            İleri: Çalışanlar <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+            }
+
+            // --- ADIM 3: ÇALIŞANLAR ---
+            else if (st.step === 3) {
+                const rowsHtml = st.members.map((m, idx) => {
+                    const isMgr = m.role === 'manager';
+                    return `
+                        <tr>
+                            <td style="font-family:monospace; font-weight:700; color:#1d4ed8;">${escapeTranslationHtml(m.employee_id || '-')}</td>
+                            <td style="font-weight:700;">${escapeTranslationHtml(m.full_name)}</td>
+                            <td style="color:#64748b; font-size:0.78rem;">${escapeTranslationHtml(m.email || '-')}</td>
+                            <td>
+                                ${isMgr
+                                    ? `<span style="background:#dbeafe; color:#1d4ed8; font-size:0.72rem; font-weight:800; padding:4px 10px; border-radius:999px;">Müdür</span>`
+                                    : `<select class="ob-input" style="padding:6px 8px; font-size:0.78rem;" onchange="changeWizardMemberRole(${idx}, this.value)">
+                                            <option value="employee" ${m.role === 'employee' ? 'selected' : ''}>Çalışan</option>
+                                            <option value="team_lead" ${m.role === 'team_lead' ? 'selected' : ''}>Ekip Lideri</option>
+                                       </select>`
+                                }
+                            </td>
+                            <td style="text-align:right;">
+                                ${isMgr
+                                    ? `<span style="font-size:0.7rem; color:#94a3b8;">Sabit</span>`
+                                    : `<button type="button" onclick="removeWizardMember(${idx})" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:5px 10px; border-radius:8px; font-size:0.72rem; font-weight:700; cursor:pointer;">Çıkar</button>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                bodyHtml = `
+                    <h2 class="ob-card-title">Departman Çalışanları</h2>
+                    <p class="ob-card-sub"><strong>${escapeTranslationHtml(st.department_name)}</strong> departmanındaki kişiler kurum dizininden hazır getirildi. Yanlış kişiyi çıkarabilir, eksik kişiyi ekleyebilir ve rol seçebilirsiniz.</p>
+
+                    <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:1.1rem;">
+                        <table class="ob-emp-table" style="margin-bottom:0;">
+                            <thead>
+                                <tr>
+                                    <th>Çalışan ID</th>
+                                    <th>Ad Soyad</th>
+                                    <th>E-posta</th>
+                                    <th>Rol</th>
+                                    <th style="text-align:right;">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+
+                    <div style="background:#f8fafc; border:1px solid #dbeafe; border-radius:12px; padding:12px;">
+                        <div style="font-size:0.76rem; font-weight:800; color:#1e40af; margin-bottom:8px;">
+                            <i class="fas fa-user-plus" style="margin-right:5px;"></i> Eksik Çalışan Ekle
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr auto; gap:8px; align-items:center;">
+                            <input type="text" id="obAddName" class="ob-input" style="padding:8px 10px; font-size:0.8rem;" placeholder="Ad Soyad">
+                            <input type="email" id="obAddEmail" class="ob-input" style="padding:8px 10px; font-size:0.8rem;" placeholder="E-posta">
+                            <input type="text" id="obAddEmpId" class="ob-input" style="padding:8px 10px; font-size:0.8rem; font-family:monospace; text-transform:uppercase;" placeholder="EMP-1007">
+                            <select id="obAddRole" class="ob-input" style="padding:8px 10px; font-size:0.8rem;">
+                                <option value="employee">Çalışan</option>
+                                <option value="team_lead">Ekip Lideri</option>
+                            </select>
+                            <button type="button" class="ob-btn-primary" style="padding:8px 14px; font-size:0.78rem;" onclick="addWizardMember()">Ekle</button>
+                        </div>
+                    </div>
+
+                    <div class="ob-footer">
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="ob-btn-secondary" onclick="goToWizardStep(2)"><i class="fas fa-arrow-left"></i> Geri</button>
+                            <button type="button" class="ob-btn-ghost" onclick="saveWizardDraftAndExit()"><i class="fas fa-save"></i> Taslağı Kaydet ve Çık</button>
+                        </div>
+                        <button type="button" class="ob-btn-primary" onclick="goToWizardStep(4)">
+                            İleri: Ortam Ayarları <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+            }
+
+            // --- ADIM 4: ORTAM AYARLARI (YALNIZCA 3 AYAR) ---
+            else if (st.step === 4) {
+                bodyHtml = `
+                    <h2 class="ob-card-title">Ortam Ayarları</h2>
+                    <p class="ob-card-sub">Departmanınız için temel görünürlük ve kaynak tercihlerini belirleyin. Bu ayarları kurulum sonrası Ayarlar sayfasından değiştirebilirsiniz.</p>
+
+                    <div class="ob-field">
+                        <label class="ob-label">1. İçerik Görünürlüğü</label>
+                        <div class="ob-radio-row">
+                            <label class="ob-radio-opt ${st.content_visibility === 'attended_only' ? 'selected' : ''}" onclick="setWizardSetting('content_visibility', 'attended_only')">
+                                <input type="radio" name="obVis" ${st.content_visibility === 'attended_only' ? 'checked' : ''} style="margin-top:3px; accent-color:#2563eb;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:800; color:#0f172a;">Yalnız katıldığı toplantılar <span style="font-size:0.7rem; color:#2563eb; font-weight:700;">(Varsayılan)</span></div>
+                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Çalışanlar yalnızca konuşmacı/katılımcı oldukları toplantıları görür.</div>
+                                </div>
+                            </label>
+                            <label class="ob-radio-opt ${st.content_visibility === 'all_department' ? 'selected' : ''}" onclick="setWizardSetting('content_visibility', 'all_department')">
+                                <input type="radio" name="obVis" ${st.content_visibility === 'all_department' ? 'checked' : ''} style="margin-top:3px; accent-color:#2563eb;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:800; color:#0f172a;">Departmanın tüm toplantıları</div>
+                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Departman içindeki tüm yetkili çalışanlar ortak toplantı arşivini görebilir.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label">2. Transkript Metni</label>
+                        <div class="ob-radio-row">
+                            <label class="ob-radio-opt ${st.manager_sees_transcript ? 'selected' : ''}" onclick="setWizardSetting('manager_sees_transcript', true)">
+                                <input type="radio" name="obTr" ${st.manager_sees_transcript ? 'checked' : ''} style="margin-top:3px; accent-color:#2563eb;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:800; color:#0f172a;">Müdür transkript metnini görsün <span style="font-size:0.7rem; color:#2563eb; font-weight:700;">(Varsayılan)</span></div>
+                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Hem tam konuşma dökümü hem de yapay zeka analizleri görüntülenir.</div>
+                                </div>
+                            </label>
+                            <label class="ob-radio-opt ${!st.manager_sees_transcript ? 'selected' : ''}" onclick="setWizardSetting('manager_sees_transcript', false)">
+                                <input type="radio" name="obTr" ${!st.manager_sees_transcript ? 'checked' : ''} style="margin-top:3px; accent-color:#2563eb;">
+                                <div>
+                                    <div style="font-size:0.84rem; font-weight:800; color:#0f172a;">Yalnız analizleri görsün</div>
+                                    <div style="font-size:0.76rem; color:#64748b; margin-top:2px;">Ham konuşma metni gizlenir; özet, karar ve aksiyon raporları sunulur.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="obSourceSelect">3. Toplantı Kaynağı</label>
+                        <select id="obSourceSelect" class="ob-input" onchange="obWizardState.meeting_source = this.value">
+                            <option value="meetrecall_transcript" ${st.meeting_source === 'meetrecall_transcript' ? 'selected' : ''}>MeetRecall Mevcut Transkript Sistemi</option>
+                        </select>
+                    </div>
+
+                    <div class="ob-footer">
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="ob-btn-secondary" onclick="goToWizardStep(3)"><i class="fas fa-arrow-left"></i> Geri</button>
+                            <button type="button" class="ob-btn-ghost" onclick="saveWizardDraftAndExit()"><i class="fas fa-save"></i> Taslağı Kaydet ve Çık</button>
+                        </div>
+                        <button type="button" class="ob-btn-primary" onclick="goToWizardStep(5)">
+                            İleri: Özet ve Onay <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+            }
+
+            // --- ADIM 5: ÖZET VE ONAY ---
+            else if (st.step === 5) {
+                const teamLeads = st.members.filter(m => m.role === 'team_lead').map(m => m.full_name);
+                const visText = st.content_visibility === 'attended_only' ? 'Yalnız katıldığı toplantılar' : 'Departmanın tüm toplantıları';
+                const trText = st.manager_sees_transcript ? 'Müdür transkript metnini görsün' : 'Yalnız analizleri görsün';
+
+                bodyHtml = `
+                    <h2 class="ob-card-title">Özet ve Onay</h2>
+                    <p class="ob-card-sub">Tüm kurulum bilgilerini kontrol edin. Onayladığınızda departman ortamı hemen aktif hale gelecektir.</p>
+
+                    <div class="ob-summary-grid">
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Departman Adı ve Kodu</span>
+                            <strong style="color:#0f172a;">${escapeTranslationHtml(st.department_name)} <span style="font-family:monospace; color:#2563eb;">(${escapeTranslationHtml(st.generated_code)})</span></strong>
+                        </div>
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Departman Müdürü</span>
+                            <strong style="color:#0f172a;">${escapeTranslationHtml(st.employee?.full_name || '')} (${escapeTranslationHtml(st.employee?.employee_id || '')})</strong>
+                        </div>
+                        ${st.description ? `
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Açıklama</span>
+                            <span style="color:#0f172a; text-align:right; max-width:65%;">${escapeTranslationHtml(st.description)}</span>
+                        </div>` : ''}
+                        ${st.parent_unit ? `
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Bağlı Olduğu Üst Birim</span>
+                            <strong style="color:#0f172a;">${escapeTranslationHtml(st.parent_unit)}</strong>
+                        </div>` : ''}
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Tanımlanacak Çalışanlar</span>
+                            <div style="text-align:right;">
+                                <strong style="color:#0f172a;">${st.members.length} kişi</strong>
+                                ${teamLeads.length > 0 ? `<div style="font-size:0.74rem; color:#2563eb; margin-top:2px;">Ekip Lideri: ${escapeTranslationHtml(teamLeads.join(', '))}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">İçerik Görünürlüğü</span>
+                            <strong style="color:#0f172a;">${visText}</strong>
+                        </div>
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Transkript Metni</span>
+                            <strong style="color:#0f172a;">${trText}</strong>
+                        </div>
+                        <div class="ob-summary-row">
+                            <span style="color:#64748b; font-weight:600;">Toplantı Kaynağı</span>
+                            <strong style="color:#0f172a;">MeetRecall Mevcut Transkript Sistemi</strong>
+                        </div>
+                    </div>
+
+                    <div class="ob-footer">
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="ob-btn-secondary" onclick="goToWizardStep(4)"><i class="fas fa-arrow-left"></i> Geri</button>
+                            <button type="button" class="ob-btn-ghost" onclick="saveWizardDraftAndExit()"><i class="fas fa-save"></i> Taslağı Kaydet ve Çık</button>
+                        </div>
+                        <button type="button" id="obCreateBtn" class="ob-btn-primary" onclick="completeOnboardingWizard()">
+                            <i class="fas fa-check-circle"></i> Ortamı Oluştur
+                        </button>
+                    </div>
+                `;
+            }
+
+            // --- ADIM 6: SONUÇ ---
+            else if (st.step === 6) {
+                const ws = st.createdWorkspace;
+                bodyHtml = `
+                    <div style="text-align:center; padding:1.5rem 1rem;">
+                        <div style="width:64px; height:64px; border-radius:50%; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.9rem; margin:0 auto 1.2rem; border:2px solid #bfdbfe;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <h2 class="ob-card-title" style="font-size:1.45rem; margin-bottom:8px;">${escapeTranslationHtml(st.createdMessage || 'Ortam oluşturuldu.')}</h2>
+                        <p style="color:#64748b; font-size:0.88rem; max-width:480px; margin:0 auto 1.8rem; line-height:1.6;">
+                            <strong>${escapeTranslationHtml(ws?.name || st.department_name)} (${escapeTranslationHtml(ws?.code || st.generated_code)})</strong> ortamı aktif edildi. Çalışanlar kendi ID'leriyle giriş yaptığında otomatik olarak bu ortama düşecektir.
+                        </p>
+                        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                            <button type="button" class="ob-btn-primary" onclick="enterWorkspace(${ws?.id || 'null'})">
+                                Ortam Ana Sayfasına Geç <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            view.innerHTML = `
+                <div class="ob-page">
+                    <div class="ob-topbar">
+                        <div>
+                            <div style="font-size:0.72rem; font-weight:800; color:#2563eb; text-transform:uppercase; letter-spacing:0.6px;">İlk Kurulum Sihirbazı</div>
+                            <h1 style="font-size:1.35rem; font-weight:900; color:#0f172a; margin:2px 0 0 0;">Yeni Departman Ortamı</h1>
+                        </div>
+                        ${st.fromLogin ? `
+                            <button type="button" class="ob-back-link" onclick="logoutUser()">
+                                <i class="fas fa-sign-out-alt"></i> Çıkış Yap
+                            </button>
+                        ` : `
+                            <button type="button" class="ob-back-link" onclick="loadDashboard()">
+                                <i class="fas fa-arrow-left"></i> Geri Dön
+                            </button>
+                        `}
+                    </div>
+                    ${renderOnboardingStepper(st.step)}
+                    <div class="ob-card">
+                        ${bodyHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function toggleWizardDemoDirectory() {
+            if (!obWizardState) return;
+            obWizardState.demoOpen = !obWizardState.demoOpen;
+            if (obWizardState.demoOpen && obWizardState.demoEmployees.length === 0) {
+                try {
+                    const res = await fetch(`${API}/wizard/demo-directory`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        obWizardState.demoEmployees = data.employees || [];
+                    }
+                } catch (_) {}
+            }
+            renderOnboardingWizard();
+        }
+
+        function fillWizardDemoUser(empId) {
+            const idEl = document.getElementById('obEmpId');
+            const pwEl = document.getElementById('obEmpPassword');
+            if (idEl) idEl.value = empId;
+            if (pwEl) pwEl.value = '123456';
+        }
+
+        async function submitWizardAuth(event) {
+            event.preventDefault();
+            const empId = (document.getElementById('obEmpId')?.value || '').trim();
+            const password = document.getElementById('obEmpPassword')?.value || '';
+            const btn = document.getElementById('obAuthBtn');
+            if (btn) btn.disabled = true;
+            obWizardState.authError = '';
+
+            try {
+                const res = await fetch(`${API}/wizard/auth`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ employee_id: empId, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    obWizardState.authError = data.detail || 'Doğrulama başarısız oldu.';
+                    renderOnboardingWizard();
+                    return;
+                }
+
+                // Mevcut ortam varsa yeni ortam açmaz, doğrudan o ortama yönlendirir
+                if (data.status === 'redirect_existing' && data.workspace) {
+                    showToast(data.message || 'Mevcut departman ortamına yönlendiriliyorsunuz.', 'info');
+                    await fetchWorkspacesQuietly();
+                    enterWorkspace(data.workspace.id);
+                    return;
+                }
+
+                if (data.status === 'ready_for_setup') {
+                    obWizardState.employee = data.employee;
+                    obWizardState.department_name = data.department_name;
+                    obWizardState.generated_code = data.generated_code;
+
+                    // Tablodaki hazır çalışanları başlangıç listesine aktar
+                    const defaultMembers = (data.department_employees || []).map(emp => ({
+                        employee_id: emp.employee_id,
+                        full_name: emp.full_name,
+                        email: emp.email || '',
+                        role: emp.is_manager ? 'manager' : 'employee'
+                    }));
+
+                    if (data.draft && data.draft.draft_data) {
+                        const d = data.draft.draft_data;
+                        obWizardState.description = d.description || '';
+                        obWizardState.parent_unit = d.parent_unit || '';
+                        obWizardState.members = Array.isArray(d.members) && d.members.length > 0 ? d.members : defaultMembers;
+                        obWizardState.content_visibility = d.content_visibility || 'attended_only';
+                        obWizardState.manager_sees_transcript = d.manager_sees_transcript !== undefined ? !!d.manager_sees_transcript : true;
+                        obWizardState.meeting_source = d.meeting_source || 'meetrecall_transcript';
+                        obWizardState.step = Math.max(2, Math.min(5, Number(data.draft.current_step) || 2));
+                        obWizardState.hasResumedDraft = true;
+                        showToast(`Kayıtlı taslağınız (Adım ${obWizardState.step}) yüklendi.`, 'info');
+                    } else {
+                        obWizardState.members = defaultMembers;
+                        obWizardState.step = 2;
+                        obWizardState.hasResumedDraft = false;
+                    }
+                    renderOnboardingWizard();
+                }
+            } catch (err) {
+                obWizardState.authError = 'Sunucuyla bağlantı kurulamadı.';
+                renderOnboardingWizard();
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function persistWizardDraft(silent = true) {
+            if (!obWizardState || !obWizardState.employee || obWizardState.step < 2 || obWizardState.step > 5) return;
+            try {
+                await fetch(`${API}/wizard/draft`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        manager_employee_id: obWizardState.employee.employee_id,
+                        current_step: obWizardState.step,
+                        draft_data: {
+                            description: obWizardState.description,
+                            parent_unit: obWizardState.parent_unit,
+                            members: obWizardState.members,
+                            content_visibility: obWizardState.content_visibility,
+                            manager_sees_transcript: obWizardState.manager_sees_transcript,
+                            meeting_source: obWizardState.meeting_source
+                        }
+                    })
+                });
+                if (!silent) showToast('Kurulum taslağınız kaydedildi. İstediğiniz zaman kaldığınız yerden devam edebilirsiniz.', 'success');
+            } catch (_) {}
+        }
+
+        async function goToWizardStep(nextStep) {
+            if (!obWizardState) return;
+            obWizardState.step = nextStep;
+            await persistWizardDraft(true);
+            renderOnboardingWizard();
+        }
+
+        async function saveWizardDraftAndExit() {
+            const fromLogin = !!(obWizardState && obWizardState.fromLogin);
+            await persistWizardDraft(false);
+            if (fromLogin) {
+                logoutUser(true);
+            } else {
+                loadDashboard();
+            }
+        }
+
+        async function discardWizardDraft() {
+            if (!obWizardState || !obWizardState.employee) return;
+            try {
+                await fetch(`${API}/wizard/draft/${encodeURIComponent(obWizardState.employee.employee_id)}`, { method: 'DELETE' });
+            } catch (_) {}
+            // Yeniden temiz state başlat ama Adım 2'de kal
+            const emp = obWizardState.employee;
+            const dept = obWizardState.department_name;
+            const code = obWizardState.generated_code;
+            const res = await fetch(`${API}/wizard/demo-directory`).catch(() => null);
+            let defaultMembers = obWizardState.members;
+            if (res && res.ok) {
+                const d = await res.json();
+                defaultMembers = (d.employees || [])
+                    .filter(e => e.department_name === dept)
+                    .map(e => ({ employee_id: e.employee_id, full_name: e.full_name, email: e.email || '', role: e.is_manager ? 'manager' : 'employee' }));
+            }
+            obWizardState = createFreshOnboardingState();
+            obWizardState.employee = emp;
+            obWizardState.department_name = dept;
+            obWizardState.generated_code = code;
+            obWizardState.members = defaultMembers;
+            obWizardState.step = 2;
+            showToast('Taslak temizlendi, kurulum sıfırlandı.', 'info');
+            renderOnboardingWizard();
+        }
+
+        function changeWizardMemberRole(idx, newRole) {
+            if (obWizardState && obWizardState.members[idx]) {
+                obWizardState.members[idx].role = newRole;
+            }
+        }
+
+        function removeWizardMember(idx) {
+            if (!obWizardState || !obWizardState.members[idx]) return;
+            if (obWizardState.members[idx].role === 'manager') return;
+            obWizardState.members.splice(idx, 1);
+            renderOnboardingWizard();
+        }
+
+        function addWizardMember() {
+            if (!obWizardState) return;
+            const nameEl = document.getElementById('obAddName');
+            const emailEl = document.getElementById('obAddEmail');
+            const idEl = document.getElementById('obAddEmpId');
+            const roleEl = document.getElementById('obAddRole');
+
+            const full_name = (nameEl?.value || '').trim();
+            const email = (emailEl?.value || '').trim();
+            const employee_id = (idEl?.value || '').trim().toUpperCase();
+            const role = roleEl?.value || 'employee';
+
+            if (!full_name || !employee_id) {
+                showToast('Ad Soyad ve Çalışan ID alanları zorunludur.', 'warning');
+                return;
+            }
+            if (obWizardState.members.some(m => (m.employee_id || '').toUpperCase() === employee_id)) {
+                showToast('Bu çalışan ID zaten listede var.', 'warning');
+                return;
+            }
+            obWizardState.members.push({ employee_id, full_name, email, role });
+            renderOnboardingWizard();
+        }
+
+        function setWizardSetting(key, val) {
+            if (!obWizardState) return;
+            obWizardState[key] = val;
+            renderOnboardingWizard();
+        }
+
+        async function completeOnboardingWizard() {
+            if (!obWizardState || !obWizardState.employee) return;
+            const btn = document.getElementById('obCreateBtn');
+            if (btn) btn.disabled = true;
+
+            try {
+                const res = await fetch(`${API}/wizard/complete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        manager_employee_id: obWizardState.employee.employee_id,
+                        description: obWizardState.description,
+                        parent_unit: obWizardState.parent_unit,
+                        content_visibility: obWizardState.content_visibility,
+                        manager_sees_transcript: obWizardState.manager_sees_transcript,
+                        meeting_source: obWizardState.meeting_source,
+                        members: obWizardState.members
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.detail || 'Ortam oluşturulamadı.', 'error');
+                    return;
+                }
+
+                obWizardState.createdWorkspace = data.workspace;
+                obWizardState.createdMessage = data.message;
+                obWizardState.step = 6;
+                await fetchWorkspacesQuietly();
+                renderOnboardingWizard();
+            } catch (err) {
+                showToast('Sunucuyla bağlantı kurulamadı.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        // --- KURULUM SONRASI ORTAM AYARLARI SAYFASI (BEYAZ & MAVİ) ---
+        let settingsEditMembers = [];
+
+        async function loadWorkspaceSettingsPage(workspaceId) {
+            document.body.classList.remove('hub-mode');
+            stopBackgroundAutoScanPolling();
+            await fetchWorkspacesQuietly();
+            const ws = workspacesCache.find(w => w.id === workspaceId);
+            if (!ws) {
+                loadDashboard();
+                return;
+            }
+            settingsEditMembers = (ws.members || []).map(m => ({
+                employee_id: m.employee_id || '',
+                full_name: m.full_name,
+                email: m.email || '',
+                role: m.role || 'employee'
+            }));
+            renderWorkspaceSettingsPage(ws);
+        }
+
+        function renderWorkspaceSettingsPage(ws) {
+            const view = document.getElementById('dynamicView');
+            if (!view) return;
+
+            const memberRows = settingsEditMembers.map((m, idx) => {
+                const isMgr = m.role === 'manager';
+                return `
+                    <tr>
+                        <td style="font-family:monospace; font-weight:700; color:#1d4ed8;">${escapeTranslationHtml(m.employee_id || '-')}</td>
+                        <td style="font-weight:700;">${escapeTranslationHtml(m.full_name)}</td>
+                        <td style="color:#64748b; font-size:0.78rem;">${escapeTranslationHtml(m.email || '-')}</td>
+                        <td>
+                            ${isMgr
+                                ? `<span style="background:#dbeafe; color:#1d4ed8; font-size:0.72rem; font-weight:800; padding:4px 10px; border-radius:999px;">Müdür</span>`
+                                : `<select class="ob-input" style="padding:6px 8px; font-size:0.78rem;" onchange="settingsEditMembers[${idx}].role = this.value">
+                                        <option value="employee" ${m.role !== 'team_lead' ? 'selected' : ''}>Çalışan</option>
+                                        <option value="team_lead" ${m.role === 'team_lead' ? 'selected' : ''}>Ekip Lideri</option>
+                                   </select>`
+                            }
+                        </td>
+                        <td style="text-align:right;">
+                            ${isMgr ? `<span style="font-size:0.7rem; color:#94a3b8;">Sabit</span>` : `<button type="button" onclick="removeSettingsMember(${ws.id}, ${idx})" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:5px 10px; border-radius:8px; font-size:0.72rem; font-weight:700; cursor:pointer;">Çıkar</button>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            view.innerHTML = `
+                <div class="ob-page">
+                    <div class="ob-topbar">
+                        <div>
+                            <div style="font-size:0.72rem; font-weight:800; color:#2563eb; text-transform:uppercase; letter-spacing:0.6px;">Ortam Ayarları</div>
+                            <h1 style="font-size:1.35rem; font-weight:900; color:#0f172a; margin:2px 0 0 0;">${escapeTranslationHtml(ws.name)} <span style="font-family:monospace; color:#2563eb; font-size:1rem;">(${escapeTranslationHtml(ws.code)})</span></h1>
+                        </div>
+                        <button type="button" class="ob-back-link" onclick="loadDashboard()">
+                            <i class="fas fa-arrow-left"></i> Ortam Ana Sayfasına Dön
+                        </button>
+                    </div>
+
+                    <div class="ob-card">
+                        <form onsubmit="saveWorkspaceSettingsForm(event, ${ws.id})">
+                            <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+                                <div class="ob-field">
+                                    <label class="ob-label"><i class="fas fa-lock" style="color:#94a3b8; margin-right:4px;"></i> Departman Adı</label>
+                                    <input type="text" class="ob-input locked" readonly value="${escapeTranslationHtml(ws.name)}">
+                                </div>
+                                <div class="ob-field">
+                                    <label class="ob-label"><i class="fas fa-lock" style="color:#94a3b8; margin-right:4px;"></i> Departman Kodu</label>
+                                    <input type="text" class="ob-input locked" readonly style="font-family:monospace; font-weight:800; color:#1d4ed8;" value="${escapeTranslationHtml(ws.code)}">
+                                </div>
+                            </div>
+
+                            ${ws.manager_name ? `
+                            <div class="ob-field">
+                                <label class="ob-label"><i class="fas fa-lock" style="color:#94a3b8; margin-right:4px;"></i> Departman Müdürü</label>
+                                <input type="text" class="ob-input locked" readonly value="${escapeTranslationHtml(ws.manager_name)} (${escapeTranslationHtml(ws.manager_employee_id || '')})">
+                            </div>` : ''}
+
+                            <div class="ob-field">
+                                <label class="ob-label" for="setDescInput">Açıklama</label>
+                                <textarea id="setDescInput" class="ob-input" rows="2">${escapeTranslationHtml(ws.description || '')}</textarea>
+                            </div>
+
+                            <div class="ob-field">
+                                <label class="ob-label" for="setParentInput">Bağlı Olduğu Üst Birim</label>
+                                <input type="text" id="setParentInput" class="ob-input" value="${escapeTranslationHtml(ws.parent_unit || '')}">
+                            </div>
+
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                                <div class="ob-field">
+                                    <label class="ob-label" for="setVisSelect">İçerik Görünürlüğü</label>
+                                    <select id="setVisSelect" class="ob-input">
+                                        <option value="attended_only" ${ws.content_visibility !== 'all_department' ? 'selected' : ''}>Yalnız katıldığı toplantılar</option>
+                                        <option value="all_department" ${ws.content_visibility === 'all_department' ? 'selected' : ''}>Departmanın tüm toplantıları</option>
+                                    </select>
+                                </div>
+                                <div class="ob-field">
+                                    <label class="ob-label" for="setTrSelect">Transkript Metni (Müdür)</label>
+                                    <select id="setTrSelect" class="ob-input">
+                                        <option value="true" ${ws.manager_sees_transcript ? 'selected' : ''}>Transkript metnini görsün</option>
+                                        <option value="false" ${!ws.manager_sees_transcript ? 'selected' : ''}>Yalnız analizleri görsün</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="ob-field">
+                                <label style="display:flex; align-items:center; gap:9px; font-size:0.82rem; font-weight:700; color:#334155; cursor:pointer; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;">
+                                    <input type="checkbox" id="setAllowExportCb" ${ws.allow_export ? 'checked' : ''} style="width:17px; height:17px; accent-color:#2563eb;">
+                                    Rapor ve transkript dışa aktarımına izin ver (KVKK)
+                                </label>
+                            </div>
+
+                            <div class="ob-field">
+                                <label class="ob-label">Çalışanlar (${settingsEditMembers.length})</label>
+                                <div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:10px;">
+                                    <table class="ob-emp-table" style="margin-bottom:0;">
+                                        <thead><tr><th>ID</th><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th style="text-align:right;">İşlem</th></tr></thead>
+                                        <tbody>${memberRows}</tbody>
+                                    </table>
+                                </div>
+                                <div style="display:grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr auto; gap:8px; align-items:center;">
+                                    <input type="text" id="setAddName" class="ob-input" style="padding:8px 10px; font-size:0.8rem;" placeholder="Ad Soyad">
+                                    <input type="email" id="setAddEmail" class="ob-input" style="padding:8px 10px; font-size:0.8rem;" placeholder="E-posta">
+                                    <input type="text" id="setAddEmpId" class="ob-input" style="padding:8px 10px; font-size:0.8rem; font-family:monospace; text-transform:uppercase;" placeholder="EMP-1008">
+                                    <select id="setAddRole" class="ob-input" style="padding:8px 10px; font-size:0.8rem;">
+                                        <option value="employee">Çalışan</option>
+                                        <option value="team_lead">Ekip Lideri</option>
+                                    </select>
+                                    <button type="button" class="ob-btn-secondary" style="padding:8px 12px; font-size:0.78rem;" onclick="addSettingsMember(${ws.id})">Ekle</button>
+                                </div>
+                            </div>
+
+                            <div class="ob-footer">
+                                <button type="button" class="ob-btn-secondary" onclick="loadDashboard()">İptal</button>
+                                <button type="submit" id="setSaveBtn" class="ob-btn-primary"><i class="fas fa-save"></i> Ayarları Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+
+        function addSettingsMember(wsId) {
+            const full_name = (document.getElementById('setAddName')?.value || '').trim();
+            const email = (document.getElementById('setAddEmail')?.value || '').trim();
+            const employee_id = (document.getElementById('setAddEmpId')?.value || '').trim().toUpperCase();
+            const role = document.getElementById('setAddRole')?.value || 'employee';
+            if (!full_name || !employee_id) {
+                showToast('Ad Soyad ve Çalışan ID zorunludur.', 'warning');
+                return;
+            }
+            settingsEditMembers.push({ employee_id, full_name, email, role });
+            const ws = workspacesCache.find(w => w.id === wsId);
+            if (ws) renderWorkspaceSettingsPage(ws);
+        }
+
+        function removeSettingsMember(wsId, idx) {
+            if (!settingsEditMembers[idx] || settingsEditMembers[idx].role === 'manager') return;
+            settingsEditMembers.splice(idx, 1);
+            const ws = workspacesCache.find(w => w.id === wsId);
+            if (ws) renderWorkspaceSettingsPage(ws);
+        }
+
+        async function saveWorkspaceSettingsForm(event, wsId) {
+            event.preventDefault();
+            const btn = document.getElementById('setSaveBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(`${API}/workspaces/${wsId}/settings`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Employee-Id': getCurrentUser()?.employee_id || ''
+                    },
+                    body: JSON.stringify({
+                        description: (document.getElementById('setDescInput')?.value || '').trim() || null,
+                        parent_unit: (document.getElementById('setParentInput')?.value || '').trim() || null,
+                        content_visibility: document.getElementById('setVisSelect')?.value || 'attended_only',
+                        manager_sees_transcript: document.getElementById('setTrSelect')?.value === 'true',
+                        meeting_source: 'meetrecall_transcript',
+                        allow_export: !!document.getElementById('setAllowExportCb')?.checked,
+                        members: settingsEditMembers
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.detail || 'Ayarlar kaydedilemedi.', 'error');
+                    return;
+                }
+                showToast('Ortam ayarları güncellendi.', 'success');
+                await fetchWorkspacesQuietly();
+                loadDashboard();
+            } catch (_) {
+                showToast('Sunucuya ulaşılamadı.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        // =========================================================================
+        // 2 KAPILI KURUMSAL GİRİŞ PORTALI (MÜDÜR GİRİŞİ / ÇALIŞAN GİRİŞİ) + OTURUM
+        // =========================================================================
+        let currentUser = (() => {
+            try {
+                const raw = localStorage.getItem('meetrecall_current_user');
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        })();
+
+        let loginPortalState = {
+            tab: 'manager', // 'manager' | 'employee'
+            error: '',
+            demoOpen: false,
+            demoEmployees: []
+        };
+
+        function getCurrentUser() {
+            return currentUser;
+        }
+
+        function isCurrentUserManager() {
+            return !!(currentUser && currentUser.is_manager);
+        }
+
+        function saveCurrentUser(userObj) {
+            currentUser = userObj || null;
+            if (currentUser) {
+                localStorage.setItem('meetrecall_current_user', JSON.stringify(currentUser));
+            } else {
+                localStorage.removeItem('meetrecall_current_user');
+            }
+            updateSidebarUserUI();
+        }
+
+        function updateSidebarUserUI() {
+            const card = document.getElementById('sidebarUserCard');
+            const avatar = document.getElementById('sidebarUserAvatar');
+            const nameEl = document.getElementById('sidebarUserName');
+            const roleEl = document.getElementById('sidebarUserRole');
+            if (!card) return;
+
+            if (!currentUser) {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'flex';
+            const initials = (currentUser.full_name || 'U')
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map(p => p[0].toUpperCase())
+                .join('');
+            if (avatar) {
+                avatar.textContent = initials || 'U';
+                avatar.style.background = currentUser.is_manager ? '#2563eb' : '#475569';
+            }
+            if (nameEl) nameEl.textContent = currentUser.full_name || currentUser.employee_id;
+            const roleText = currentUser.is_manager
+                ? 'Müdür'
+                : (currentUser.workspace_role === 'team_lead' ? 'Ekip Lideri' : 'Çalışan');
+            if (roleEl) roleEl.textContent = `${roleText} • ${currentUser.employee_id}`;
+        }
+
+        function logoutUser(silent = false) {
+            const lastTab = currentUser?.is_manager ? 'manager' : 'employee';
+            saveCurrentUser(null);
+            activeWorkspaceId = null;
+            localStorage.removeItem('meetrecall_active_workspace_id');
+            if (!silent) showToast('Oturum kapatıldı.', 'info');
+            renderLoginPortal(lastTab);
+        }
+
+        function switchLoginTab(tab) {
+            loginPortalState.tab = tab === 'employee' ? 'employee' : 'manager';
+            loginPortalState.error = '';
+            renderLoginPortal(loginPortalState.tab);
+        }
+
+        async function toggleLoginDemoBox() {
+            loginPortalState.demoOpen = !loginPortalState.demoOpen;
+            if (loginPortalState.demoOpen && loginPortalState.demoEmployees.length === 0) {
+                try {
+                    const res = await fetch(`${API}/wizard/demo-directory`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        loginPortalState.demoEmployees = data.employees || [];
+                    }
+                } catch (_) {}
+            }
+            renderLoginPortal(loginPortalState.tab);
+        }
+
+        function fillLoginDemoAccount(empId) {
+            const idInput = document.getElementById('portalEmpIdInput');
+            const pwInput = document.getElementById('portalPasswordInput');
+            if (idInput) idInput.value = empId;
+            if (pwInput) pwInput.value = '123456';
+        }
+
+        function renderLoginPortal(tab = 'manager') {
+            loginPortalState.tab = tab === 'employee' ? 'employee' : 'manager';
+            document.body.classList.add('hub-mode');
+            stopBackgroundAutoScanPolling();
+            updateSidebarUserUI();
+
+            const view = document.getElementById('dynamicView');
+            if (!view) return;
+
+            const isMgrTab = loginPortalState.tab === 'manager';
+            const filteredDemos = (loginPortalState.demoEmployees || []).filter(e =>
+                isMgrTab ? e.is_manager : !e.is_manager
+            );
+
+            const demoListHtml = loginPortalState.demoOpen ? `
+                <div style="margin-top:12px; background:#f8fafc; border:1px solid #dbeafe; border-radius:12px; padding:10px 12px;">
+                    <div style="font-size:0.71rem; font-weight:800; color:#1d4ed8; margin-bottom:7px;">
+                        ${isMgrTab ? 'Hazır Müdür Hesapları' : 'Hazır Çalışan Hesapları'} (Şifre: <code style="background:#dbeafe; padding:1px 5px; border-radius:4px;">123456</code>)
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:5px; max-height:175px; overflow-y:auto;">
+                        ${filteredDemos.map(emp => `
+                            <button type="button" onclick="fillLoginDemoAccount('${escapeTranslationHtml(emp.employee_id)}')"
+                                    style="display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; background:#ffffff; border:1px solid #e2e8f0; border-radius:9px; padding:7px 10px; cursor:pointer; font-family:inherit; transition:border-color 0.15s;"
+                                    onmouseover="this.style.borderColor='#2563eb'" onmouseout="this.style.borderColor='#e2e8f0'">
+                                <span style="min-width:0;">
+                                    <span style="font-family:monospace; font-weight:800; color:#1d4ed8; font-size:0.74rem;">${escapeTranslationHtml(emp.employee_id)}</span>
+                                    <span style="font-size:0.78rem; font-weight:700; color:#0f172a; margin-left:6px;">${escapeTranslationHtml(emp.full_name)}</span>
+                                </span>
+                                <span style="font-size:0.68rem; font-weight:700; color:#64748b; flex-shrink:0;">${escapeTranslationHtml(emp.department_name)}</span>
+                            </button>
+                        `).join('') || '<div style="font-size:0.75rem; color:#94a3b8;">Kayıt bulunamadı.</div>'}
+                    </div>
+                </div>
+            ` : '';
+
+            view.innerHTML = `
+                <div class="login-shell">
+                    <div class="login-card">
+                        <div class="login-brand">
+                            <div class="login-brand-icon">M</div>
+                            <div>
+                                <div style="font-size:1.15rem; font-weight:900; color:#0f172a; letter-spacing:-0.3px;">MeetRecall Kurumsal</div>
+                                <div style="font-size:0.74rem; font-weight:600; color:#64748b;">Kurum İçi Toplantı Zekâsı Portalı</div>
+                            </div>
+                        </div>
+
+                        <!-- 2 KAPILI GİRİŞ SEKMELERİ -->
+                        <div class="login-tabs" role="tablist">
+                            <button type="button" class="login-tab ${isMgrTab ? 'active' : ''}" onclick="switchLoginTab('manager')">
+                                <i class="fas fa-user-tie"></i> Müdür Girişi
+                            </button>
+                            <button type="button" class="login-tab ${!isMgrTab ? 'active' : ''}" onclick="switchLoginTab('employee')">
+                                <i class="fas fa-user"></i> Çalışan Girişi
+                            </button>
+                        </div>
+
+                        <div style="margin-bottom:1.15rem;">
+                            <h1 style="font-size:1.22rem; font-weight:900; color:#0f172a; margin:0 0 4px 0;">
+                                ${isMgrTab ? 'Departman Müdürü Girişi' : 'Departman Çalışanı Girişi'}
+                            </h1>
+                            <p style="font-size:0.8rem; color:#64748b; margin:0; line-height:1.5;">
+                                ${isMgrTab
+                                    ? 'Departman ortamınızı kurun, çalışan listesini ve ortam ayarlarını yönetin.'
+                                    : 'Müdürünüz tarafından tanımlanan departman ortamınıza ve toplantı analizlerine erişin.'}
+                            </p>
+                        </div>
+
+                        ${loginPortalState.error ? `
+                            <div class="ob-alert-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>${escapeTranslationHtml(loginPortalState.error)}</span>
+                            </div>
+                        ` : ''}
+
+                        <form onsubmit="submitPortalLogin(event)">
+                            <div class="ob-field">
+                                <label class="ob-label" for="portalEmpIdInput">Çalışan ID</label>
+                                <input id="portalEmpIdInput" type="text" class="ob-input" required autocomplete="username"
+                                       placeholder="${isMgrTab ? 'Örn. EMP-1001 veya EMP-2001' : 'Örn. EMP-1002 veya EMP-2002'}">
+                            </div>
+
+                            <div class="ob-field">
+                                <label class="ob-label" for="portalPasswordInput">Kurum Şifresi</label>
+                                <input id="portalPasswordInput" type="password" class="ob-input" required autocomplete="current-password"
+                                       placeholder="••••••••">
+                            </div>
+
+                            <button type="submit" id="portalLoginBtn" class="ob-btn-primary" style="width:100%; justify-content:center; padding:12px 18px; margin-top:4px;">
+                                <i class="fas fa-sign-in-alt"></i>
+                                ${isMgrTab ? 'Müdür Olarak Giriş Yap' : 'Çalışan Olarak Giriş Yap'}
+                            </button>
+                        </form>
+
+                        <div style="margin-top:1.15rem; padding-top:1rem; border-top:1px solid #f1f5f9; text-align:center;">
+                            <button type="button" class="ob-btn-ghost" onclick="toggleLoginDemoBox()">
+                                <i class="fas fa-address-book"></i>
+                                ${loginPortalState.demoOpen ? 'Demo Hesapları Gizle' : 'Demo Hesapları Göster (Hızlı Test)'}
+                            </button>
+                            ${demoListHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openOnboardingWizardFromLogin(data) {
+            document.body.classList.add('hub-mode');
+            stopBackgroundAutoScanPolling();
+
+            obWizardState = createFreshOnboardingState();
+            obWizardState.fromLogin = true;
+            obWizardState.employee = data.user;
+            obWizardState.department_name = data.department_name;
+            obWizardState.generated_code = data.generated_code;
+
+            const defaultMembers = (data.department_employees || []).map(emp => ({
+                employee_id: emp.employee_id,
+                full_name: emp.full_name,
+                email: emp.email || '',
+                role: emp.is_manager ? 'manager' : 'employee'
+            }));
+
+            if (data.draft && data.draft.draft_data) {
+                const dd = data.draft.draft_data;
+                obWizardState.description = dd.description || '';
+                obWizardState.parent_unit = dd.parent_unit || '';
+                obWizardState.members = Array.isArray(dd.members) && dd.members.length > 0 ? dd.members : defaultMembers;
+                obWizardState.content_visibility = dd.content_visibility || 'attended_only';
+                obWizardState.manager_sees_transcript = dd.manager_sees_transcript !== undefined ? !!dd.manager_sees_transcript : true;
+                obWizardState.meeting_source = dd.meeting_source || 'meetrecall_transcript';
+                obWizardState.step = Math.max(2, Math.min(5, Number(data.draft.current_step) || 2));
+                obWizardState.hasResumedDraft = true;
+                showToast('Yarım kalan kurulum taslağınız yüklendi.', 'info');
+            } else {
+                obWizardState.members = defaultMembers;
+                obWizardState.step = 2;
+                obWizardState.hasResumedDraft = false;
+            }
+
+            renderOnboardingWizard();
+        }
+
+        async function submitPortalLogin(event) {
+            event.preventDefault();
+            const empId = (document.getElementById('portalEmpIdInput')?.value || '').trim();
+            const password = (document.getElementById('portalPasswordInput')?.value || '').trim();
+            const btn = document.getElementById('portalLoginBtn');
+
+            loginPortalState.error = '';
+            if (btn) btn.disabled = true;
+
+            try {
+                const res = await fetch(`${API}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        employee_id: empId,
+                        password,
+                        portal_role: loginPortalState.tab
+                    })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    loginPortalState.error = data.detail || 'Giriş başarısız.';
+                    renderLoginPortal(loginPortalState.tab);
+                    const idInput = document.getElementById('portalEmpIdInput');
+                    if (idInput) idInput.value = empId;
+                    return;
+                }
+
+                saveCurrentUser(data.user);
+                await fetchWorkspacesQuietly();
+
+                if (data.status === 'needs_setup') {
+                    showToast(data.message || 'Kurulum sihirbazı başlatılıyor.', 'info');
+                    openOnboardingWizardFromLogin(data);
+                    return;
+                }
+
+                if (data.status === 'authenticated' && data.workspace) {
+                    showToast(data.message || 'Giriş başarılı.', 'success');
+                    enterWorkspace(data.workspace.id);
+                    return;
+                }
+
+                renderLoginPortal(loginPortalState.tab);
+            } catch (err) {
+                loginPortalState.error = 'Sunucuya bağlanılamadı. Backend servisinin çalıştığından emin olun.';
+                renderLoginPortal(loginPortalState.tab);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        // =========================================================================
+        // 3 SÜTUNLU DEPARTMAN STÜDYO ANA EKRANI (BEYAZ & MAVİ)
+        // Sol: Önceki Kayıtlar | Orta: Mevcut Kayıt (Üst) + Analizler (Alt) | Sağ: Kullanıcılar (%50) + To-Do List (%50)
+        // =========================================================================
+        let wsOverviewCache = null;
+        let wsSelectedMeetingId = null;
+        let wsMeetingSearchQuery = '';
+        let wsActiveAnalysisType = 'summary_general';
+        let wsAnalysisLoadingKey = null; // `${recId}:${type}`
+
+        const STUDIO_ANALYSIS_TABS = [
+            { key: 'summary_general', label: 'Genel Özet', icon: 'fa-file-alt' },
+            { key: 'decisions',       label: 'Kararlar',   icon: 'fa-gavel' },
+            { key: 'actions',         label: 'Aksiyonlar', icon: 'fa-tasks' },
+            { key: 'risk_assessment', label: 'Risk & Önlem', icon: 'fa-exclamation-triangle' },
+            { key: 'summary_topic',   label: 'Konu Bazlı', icon: 'fa-layer-group' },
+            { key: 'terms',           label: 'Kavramlar',  icon: 'fa-book' },
+            { key: 'open_questions',  label: 'Açık Sorular', icon: 'fa-question-circle' }
+        ];
+
+        function formatStudioMarkdown(rawText) {
+            if (!rawText) return '';
+            const safe = escapeTranslationHtml(rawText);
+            return safe
+                .replace(/^###\s+(.+)$/gm, '<div style="font-size:0.86rem; font-weight:800; color:#1d4ed8; margin:10px 0 4px;">$1</div>')
+                .replace(/^##\s+(.+)$/gm, '<div style="font-size:0.9rem; font-weight:900; color:#0f172a; margin:12px 0 5px;">$1</div>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong style="color:#0f172a;">$1</strong>')
+                .replace(/^[-*•]\s+(.+)$/gm, '<div style="display:flex; gap:7px; margin:3px 0;"><span style="color:#2563eb; font-weight:900;">•</span><span>$1</span></div>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function selectStudioMeeting(recId) {
+            wsSelectedMeetingId = Number(recId);
+            if (wsOverviewCache) renderActiveWorkspaceHome(wsOverviewCache);
+        }
+
+        function selectStudioAnalysisTab(typeKey) {
+            wsActiveAnalysisType = typeKey;
+            if (wsOverviewCache) renderActiveWorkspaceHome(wsOverviewCache);
+        }
+
+        function filterStudioMeetings(val) {
+            wsMeetingSearchQuery = (val || '').trim();
+            if (!wsOverviewCache) return;
+            renderActiveWorkspaceHome(wsOverviewCache);
+            const inp = document.getElementById('wsRecSearchInput');
+            if (inp) {
+                inp.focus();
+                inp.setSelectionRange(inp.value.length, inp.value.length);
+            }
+        }
+
+        async function loadStudioMeetingAnalysis(recId, typeKey) {
+            const key = `${recId}:${typeKey}`;
+            wsAnalysisLoadingKey = key;
+            if (wsOverviewCache) renderActiveWorkspaceHome(wsOverviewCache);
+
+            try {
+                const res = await fetch(`${API}/analyze/${recId}?type=${encodeURIComponent(typeKey)}`);
+                const data = await res.json();
+                if (data.status === 'success' && data.result) {
+                    const m = (wsOverviewCache?.meetings || []).find(x => x.id === recId);
+                    if (m) {
+                        m.analyses = m.analyses || {};
+                        m.analyses[typeKey] = data.result;
+                    }
+                    // Aksiyon/karar/risk üretildiyse sağdaki To-Do listesini de tazele
+                    if (wsOverviewCache?.workspace?.id && (typeKey === 'actions' || typeKey === 'decisions' || typeKey === 'risk_assessment')) {
+                        const ovRes = await fetch(`${API}/workspaces/${wsOverviewCache.workspace.id}/overview`);
+                        if (ovRes.ok) wsOverviewCache = await ovRes.json();
+                    }
+                } else {
+                    showToast(data.message || 'Analiz üretilemedi.', 'error');
+                }
+            } catch (_) {
+                showToast('Analiz alınırken sunucuya ulaşılamadı.', 'error');
+            } finally {
+                wsAnalysisLoadingKey = null;
+                if (wsOverviewCache) renderActiveWorkspaceHome(wsOverviewCache);
+            }
+        }
+
+        async function toggleWorkspaceBoardItem(wsId, itemId) {
+            if (!isCurrentUserManager()) return;
+            try {
+                const res = await fetch(`${API}/workspaces/${wsId}/board-items/${itemId}/toggle`, {
+                    method: 'PATCH',
+                    headers: { 'X-Employee-Id': getCurrentUser()?.employee_id || '' }
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.detail || 'Güncellenemedi.', 'error');
+                    return;
+                }
+                const ovRes = await fetch(`${API}/workspaces/${wsId}/overview`);
+                if (ovRes.ok) {
+                    wsOverviewCache = await ovRes.json();
+                    renderActiveWorkspaceHome(wsOverviewCache);
+                }
+            } catch (_) {
+                showToast('Sunucu hatası.', 'error');
+            }
+        }
+
+        async function addWorkspaceTodoItem(event, wsId) {
+            event.preventDefault();
+            if (!isCurrentUserManager()) return;
+            const textEl = document.getElementById('wsTodoAddText');
+            const ownerEl = document.getElementById('wsTodoAddOwner');
+            const content = (textEl?.value || '').trim();
+            const owner_name = (ownerEl?.value || '').trim() || null;
+            if (!content) {
+                showToast('Görev metni boş olamaz.', 'warning');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API}/workspaces/${wsId}/board-items`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Employee-Id': getCurrentUser()?.employee_id || ''
+                    },
+                    body: JSON.stringify({
+                        item_type: 'action',
+                        content,
+                        owner_name,
+                        recording_id: wsSelectedMeetingId || null
+                    })
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.detail || 'Eklenemedi.', 'error');
+                    return;
+                }
+                showToast('Görev eklendi.', 'success');
+                const ovRes = await fetch(`${API}/workspaces/${wsId}/overview`);
+                if (ovRes.ok) {
+                    wsOverviewCache = await ovRes.json();
+                    renderActiveWorkspaceHome(wsOverviewCache);
+                }
+            } catch (_) {
+                showToast('Sunucuya bağlanılamadı.', 'error');
+            }
+        }
+
+        async function deleteWorkspaceBoardItem(wsId, itemId) {
+            if (!isCurrentUserManager()) return;
+            try {
+                const res = await fetch(`${API}/workspaces/${wsId}/board-items/${itemId}`, {
+                    method: 'DELETE',
+                    headers: { 'X-Employee-Id': getCurrentUser()?.employee_id || '' }
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.detail || 'Silinemedi.', 'error');
+                    return;
+                }
+                const ovRes = await fetch(`${API}/workspaces/${wsId}/overview`);
+                if (ovRes.ok) {
+                    wsOverviewCache = await ovRes.json();
+                    renderActiveWorkspaceHome(wsOverviewCache);
+                }
+            } catch (_) {
+                showToast('Sunucu hatası.', 'error');
+            }
+        }
+
+        function renderActiveWorkspaceHome(overview) {
+            const view = document.getElementById('dynamicView');
+            if (!view || !overview || !overview.workspace) return;
+
+            const ws = overview.workspace;
+            const meetings = overview.meetings || [];
+            const todoItems = (overview.board && overview.board.actions) ? overview.board.actions : [];
+            const team = overview.team || [];
+
+            const user = getCurrentUser();
+            const isMgr = isCurrentUserManager();
+            const canUpload = isMgr || (user?.workspace_role === 'team_lead');
+            const userRoleLabel = isMgr
+                ? 'Müdür'
+                : (user?.workspace_role === 'team_lead' ? 'Ekip Lideri' : 'Çalışan');
+
+            // Aktif toplantıyı seç (yoksa en son kaydı seç)
+            if (meetings.length > 0) {
+                if (!wsSelectedMeetingId || !meetings.some(m => m.id === wsSelectedMeetingId)) {
+                    wsSelectedMeetingId = meetings[0].id;
+                }
+            } else {
+                wsSelectedMeetingId = null;
+            }
+            const activeMeeting = meetings.find(m => m.id === wsSelectedMeetingId) || null;
+
+            // --- SOL SÜTUN: ÖNCEKİ KAYITLAR (ALT ALTA) ---
+            const q = (wsMeetingSearchQuery || '').toLowerCase();
+            const filteredMeetings = q
+                ? meetings.filter(m => (m.file_name || '').toLowerCase().includes(q))
+                : meetings;
+
+            const leftListHtml = filteredMeetings.length > 0
+                ? filteredMeetings.map(m => {
+                    const isAct = activeMeeting && m.id === activeMeeting.id;
+                    return `
+                        <button type="button" class="ws-rec-item ${isAct ? 'active' : ''}" onclick="selectStudioMeeting(${m.id})">
+                            <div style="display:flex; align-items:center; gap:7px; min-width:0; width:100%;">
+                                <i class="fas ${m.has_video ? 'fa-video' : 'fa-microphone'}" style="color:${isAct ? '#2563eb' : '#64748b'}; font-size:0.78rem; flex-shrink:0;"></i>
+                                <span style="font-size:0.8rem; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1;">
+                                    ${escapeTranslationHtml(m.file_name)}
+                                </span>
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.69rem; color:#64748b; font-weight:600;">
+                                <span>${new Date(m.created_at).toLocaleDateString('tr-TR')}</span>
+                                <span>${formatTime(m.duration_seconds)}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('')
+                : `
+                    <div style="text-align:center; padding:2rem 0.8rem; color:#94a3b8; font-size:0.78rem;">
+                        <i class="fas fa-folder-open" style="font-size:1.4rem; color:#bfdbfe; margin-bottom:8px; display:block;"></i>
+                        ${meetings.length === 0 ? 'Henüz kayıt yok.' : 'Eşleşen kayıt bulunamadı.'}
+                    </div>
+                `;
+
+            // --- ORTA SÜTUN ÜST: MEVCUT TOPLANTI KAYDI ---
+            let centerMeetingHtml = '';
+            if (activeMeeting) {
+                const partChips = (activeMeeting.participants || []).map(p =>
+                    `<span style="font-size:0.69rem; font-weight:700; background:#eff6ff; color:#1d4ed8; padding:2px 8px; border-radius:999px;">${escapeTranslationHtml(p)}</span>`
+                ).join('');
+
+                const mediaHtml = activeMeeting.has_video
+                    ? `
+                        <div style="margin-top:10px; background:#0f172a; border-radius:14px; overflow:hidden; display:flex; justify-content:center;">
+                            <video controls playsinline style="width:100%; max-height:285px; display:block; background:#000;" src="${API}/video/${activeMeeting.id}">
+                                <track kind="subtitles" srclang="tr" label="Orijinal Altyazı" src="${API}/subtitles/${activeMeeting.id}.vtt" default>
+                            </video>
+                        </div>
+                    `
+                    : `
+                        <div style="margin-top:10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; padding:1rem 1.2rem; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                            <div style="width:44px; height:44px; border-radius:12px; background:#2563eb; color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;">
+                                <i class="fas fa-headphones-alt"></i>
+                            </div>
+                            <div style="flex:1; min-width:200px;">
+                                <div style="font-size:0.75rem; font-weight:800; color:#1e40af; margin-bottom:6px;">Ses Kaydı Oynatıcı</div>
+                                <audio controls style="width:100%; height:36px;" src="${API}/audio/${encodeURIComponent(activeMeeting.file_name)}"></audio>
+                            </div>
+                        </div>
+                    `;
+
+                centerMeetingHtml = `
+                    <div class="ws-active-meeting-card">
+                        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div style="min-width:0; flex:1;">
+                                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:4px;">
+                                    <span style="font-size:0.68rem; font-weight:800; color:#2563eb; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 8px; border-radius:6px;">MEVCUT TOPLANTI</span>
+                                    <span style="font-size:0.72rem; color:#64748b; font-weight:600;">${new Date(activeMeeting.created_at).toLocaleDateString('tr-TR')} • ${formatTime(activeMeeting.duration_seconds)}</span>
+                                </div>
+                                <h2 style="font-size:1.1rem; font-weight:900; color:#0f172a; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                    ${escapeTranslationHtml(activeMeeting.file_name)}
+                                </h2>
+                                ${partChips ? `<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:6px;">${partChips}</div>` : ''}
+                            </div>
+                            <button type="button" class="ob-btn-secondary" style="padding:7px 13px; font-size:0.75rem; flex-shrink:0;"
+                                    onclick="loadRecords(); setTimeout(() => openDetailInSplit(${activeMeeting.id}), 200)">
+                                <i class="fas fa-expand-alt" style="color:#2563eb;"></i> Transkript & Çeviri
+                            </button>
+                        </div>
+                        ${mediaHtml}
+                    </div>
+                `;
+            } else {
+                centerMeetingHtml = `
+                    <div class="ws-active-meeting-card" style="text-align:center; padding:2.4rem 1.5rem;">
+                        <div style="width:52px; height:52px; border-radius:14px; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.3rem; margin:0 auto 12px;">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <h2 style="font-size:1.05rem; font-weight:900; color:#0f172a; margin:0 0 6px 0;">Henüz Toplantı Kaydı Yok</h2>
+                        <p style="font-size:0.8rem; color:#64748b; max-width:400px; margin:0 auto ${canUpload ? '16px' : '0'}; line-height:1.5;">
+                            <strong>${escapeTranslationHtml(ws.name)}</strong> departmanına ses veya video kaydı yüklendiğinde oynatıcı ve analizler burada görünecektir.
+                        </p>
+                        ${canUpload ? `
+                            <button type="button" class="ob-btn-primary" onclick="openUploadModal()">
+                                <i class="fas fa-cloud-upload-alt"></i> İlk Toplantı Kaydını Yükle
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // --- ORTA SÜTUN ALT: ANALİZLER ---
+            const tabsHtml = STUDIO_ANALYSIS_TABS.map(t => {
+                const hasCached = !!(activeMeeting && activeMeeting.analyses && activeMeeting.analyses[t.key]);
+                return `
+                    <button type="button" class="ws-analysis-tab ${wsActiveAnalysisType === t.key ? 'active' : ''}"
+                            onclick="selectStudioAnalysisTab('${t.key}')">
+                        <i class="fas ${t.icon}"></i>
+                        <span>${t.label}</span>
+                        ${hasCached && wsActiveAnalysisType !== t.key ? '<span style="width:6px; height:6px; border-radius:50%; background:#2563eb; display:inline-block;"></span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            let analysisBodyHtml = '';
+            if (!activeMeeting) {
+                analysisBodyHtml = `
+                    <div style="text-align:center; padding:2rem 1rem; color:#94a3b8; font-size:0.82rem;">
+                        Soldan bir toplantı kaydı seçildiğinde veya yeni kayıt yüklendiğinde AI analizleri burada listelenir.
+                    </div>
+                `;
+            } else {
+                const loadingThis = wsAnalysisLoadingKey === `${activeMeeting.id}:${wsActiveAnalysisType}`;
+                const cachedText = activeMeeting.analyses ? activeMeeting.analyses[wsActiveAnalysisType] : null;
+                const activeTabInfo = STUDIO_ANALYSIS_TABS.find(t => t.key === wsActiveAnalysisType) || STUDIO_ANALYSIS_TABS[0];
+
+                if (loadingThis) {
+                    analysisBodyHtml = `
+                        <div style="display:flex; align-items:center; justify-content:center; gap:10px; padding:2.5rem 1rem; color:#1d4ed8; font-weight:700; font-size:0.85rem;">
+                            <i class="fas fa-circle-notch fa-spin"></i>
+                            ${escapeTranslationHtml(activeTabInfo.label)} AI tarafından üretiliyor...
+                        </div>
+                    `;
+                } else if (cachedText) {
+                    analysisBodyHtml = `
+                        <div style="font-size:0.84rem; color:#334155; line-height:1.65;">
+                            ${formatStudioMarkdown(cachedText)}
+                        </div>
+                    `;
+                } else {
+                    analysisBodyHtml = `
+                        <div style="text-align:center; padding:2rem 1rem;">
+                            <div style="font-size:0.86rem; font-weight:800; color:#0f172a; margin-bottom:5px;">
+                                "${escapeTranslationHtml(activeTabInfo.label)}" analizi henüz oluşturulmadı
+                            </div>
+                            <div style="font-size:0.77rem; color:#64748b; margin-bottom:14px;">
+                                Bu toplantının transkriptinden tek tıkla AI analizi üretebilirsiniz.
+                            </div>
+                            <button type="button" class="ob-btn-primary" style="padding:9px 18px; font-size:0.8rem;"
+                                    onclick="loadStudioMeetingAnalysis(${activeMeeting.id}, '${wsActiveAnalysisType}')">
+                                <i class="fas fa-magic"></i> AI ile ${escapeTranslationHtml(activeTabInfo.label)} Üret
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+
+            // --- SAĞ SÜTUN ÜST (%50): KULLANICILAR ---
+            const usersListHtml = team.length > 0
+                ? team.map(m => {
+                    const roleLabel = (m.role === 'manager' || m.role === 'admin')
+                        ? 'Müdür'
+                        : (m.role === 'team_lead' ? 'Ekip Lideri' : 'Çalışan');
+                    const roleStyle = (m.role === 'manager' || m.role === 'admin')
+                        ? 'background:#2563eb; color:#ffffff;'
+                        : (m.role === 'team_lead' ? 'background:#dbeafe; color:#1d4ed8;' : 'background:#f1f5f9; color:#475569;');
+                    const isSelf = user && m.employee_id && m.employee_id.toUpperCase() === user.employee_id.toUpperCase();
+                    const initials = (m.full_name || 'U').split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+                    return `
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:10px; background:${isSelf ? '#eff6ff' : '#f8fafc'}; border:1px solid ${isSelf ? '#bfdbfe' : '#f1f5f9'}; margin-bottom:6px;">
+                            <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                                <div style="width:28px; height:28px; border-radius:8px; background:${m.role === 'manager' ? '#2563eb' : '#dbeafe'}; color:${m.role === 'manager' ? '#ffffff' : '#1d4ed8'}; font-size:0.68rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    ${escapeTranslationHtml(initials)}
+                                </div>
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-size:0.77rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                        ${escapeTranslationHtml(m.full_name)} ${isSelf ? '<span style="color:#2563eb; font-size:0.66rem;">(Siz)</span>' : ''}
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:5px; font-size:0.64rem; color:#64748b;">
+                                        <span style="width:6px; height:6px; border-radius:50%; background:${m.has_voice_profile ? '#10b981' : '#cbd5e1'}; display:inline-block;"></span>
+                                        <span>${m.has_voice_profile ? 'Ses Tanımlı' : 'Ses Yok'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <span style="font-size:0.64rem; font-weight:800; padding:2px 8px; border-radius:999px; flex-shrink:0; ${roleStyle}">${roleLabel}</span>
+                        </div>
+                    `;
+                }).join('')
+                : `<div style="text-align:center; padding:1.5rem; color:#94a3b8; font-size:0.78rem;">Kullanıcı bulunamadı.</div>`;
+
+            // --- SAĞ SÜTUN ALT (%50): TO-DO LIST ---
+            const completedCount = todoItems.filter(t => t.is_completed).length;
+            const todoRowsHtml = todoItems.length > 0
+                ? todoItems.map(item => `
+                    <div class="ws-board-row ${item.is_completed ? 'done' : ''}">
+                        <button type="button" class="ws-check-btn ${item.is_completed ? 'checked' : ''}"
+                                ${isMgr ? `onclick="toggleWorkspaceBoardItem(${ws.id}, ${item.id})"` : 'disabled'}
+                                title="${isMgr ? 'Tamamlandı işaretle' : 'Yalnızca müdür güncelleyebilir'}">
+                            ${item.is_completed ? '<i class="fas fa-check"></i>' : ''}
+                        </button>
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-size:0.77rem; font-weight:600; color:#0f172a; line-height:1.4; ${item.is_completed ? 'text-decoration:line-through; color:#64748b;' : ''}">
+                                ${escapeTranslationHtml(item.content)}
+                            </div>
+                            ${(item.owner_name || item.recording_name) ? `
+                                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:3px;">
+                                    ${item.owner_name ? `<span style="font-size:0.64rem; font-weight:700; color:#1d4ed8; background:#eff6ff; padding:1px 6px; border-radius:999px;">${escapeTranslationHtml(item.owner_name)}</span>` : ''}
+                                    ${item.recording_id ? `<span style="font-size:0.63rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;">${escapeTranslationHtml(item.recording_name || '')}</span>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${isMgr ? `
+                            <button type="button" onclick="deleteWorkspaceBoardItem(${ws.id}, ${item.id})" title="Sil"
+                                    style="background:none; border:none; color:#94a3b8; cursor:pointer; padding:2px; font-size:0.7rem;"
+                                    onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#94a3b8'">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `).join('')
+                : `
+                    <div style="text-align:center; padding:1.4rem 0.6rem; color:#94a3b8; font-size:0.76rem;">
+                        Henüz görev yok.${isMgr ? ' Aşağıdan ekleyebilir veya toplantı aksiyon analizinden otomatik çekebilirsiniz.' : ''}
+                    </div>
+                `;
+
+            const todoFooterHtml = isMgr ? `
+                <form class="ws-todo-footer" onsubmit="addWorkspaceTodoItem(event, ${ws.id})">
+                    <div style="display:flex; gap:6px; margin-bottom:6px;">
+                        <input id="wsTodoAddText" type="text" class="ob-input" style="flex:1; padding:7px 10px; font-size:0.76rem;" placeholder="Yeni görev ekle...">
+                        <button type="submit" class="ob-btn-primary" style="padding:7px 11px; font-size:0.76rem;" title="Görev Ekle">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <select id="wsTodoAddOwner" class="ob-input" style="width:100%; padding:5px 8px; font-size:0.72rem;">
+                        <option value="">Sorumlu seç (isteğe bağlı)</option>
+                        ${team.map(m => `<option value="${escapeTranslationHtml(m.full_name)}">${escapeTranslationHtml(m.full_name)}</option>`).join('')}
+                    </select>
+                </form>
+            ` : '';
+
+            view.innerHTML = `
+                <div class="ws-studio-shell">
+
+                    <!-- İNCE ÜST BAR: ORTAM ADI + YETKİ + AKSİYONLAR -->
+                    <div class="ws-studio-topbar">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;">
+                            <span style="font-family:monospace; font-size:0.74rem; font-weight:800; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:3px 9px; border-radius:8px;">${escapeTranslationHtml(ws.code)}</span>
+                            <h1 style="font-size:1.25rem; font-weight:900; color:#0f172a; margin:0; letter-spacing:-0.3px;">${escapeTranslationHtml(ws.name)}</h1>
+                            ${user ? `<span style="font-size:0.7rem; font-weight:800; padding:3px 10px; border-radius:999px; ${isMgr ? 'background:#2563eb; color:#ffffff;' : 'background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;'}">${userRoleLabel} • ${escapeTranslationHtml(user.full_name)}</span>` : ''}
+                        </div>
+                        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                            ${canUpload ? `
+                                <button type="button" class="ob-btn-primary" style="padding:8px 14px; font-size:0.78rem;" onclick="openUploadModal()">
+                                    <i class="fas fa-cloud-upload-alt"></i> Yeni Kayıt Yükle
+                                </button>
+                            ` : ''}
+                            ${isMgr ? `
+                                <button type="button" class="ob-btn-secondary" style="padding:8px 13px; font-size:0.78rem;" onclick="openCurrentWorkspaceSettings()">
+                                    <i class="fas fa-sliders-h" style="color:#2563eb;"></i> Ayarlar
+                                </button>
+                                <button type="button" class="ob-btn-ghost" style="padding:7px 10px; font-size:0.76rem;" onclick="openOnboardingWizard()">
+                                    <i class="fas fa-plus"></i> Yeni Ortam
+                                </button>
+                            ` : ''}
+                            <button type="button" class="ob-btn-secondary" style="padding:8px 12px; font-size:0.76rem; color:#b91c1c; border-color:#fecaca;" onclick="logoutUser()">
+                                <i class="fas fa-sign-out-alt"></i> Çıkış Yap
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3 SÜTUNLU ANA ÇALIŞMA ALANI -->
+                    <div class="ws-studio-grid">
+
+                        <!-- SOL SÜTUN: ÖNCEKİ KAYITLAR (ALT ALTA) -->
+                        <div class="ws-col-card">
+                            <div class="ws-col-head">
+                                <h3 class="ws-col-title"><i class="fas fa-history" style="color:#2563eb;"></i> Önceki Kayıtlar</h3>
+                                <span style="font-size:0.7rem; font-weight:800; background:#eff6ff; color:#1d4ed8; padding:2px 8px; border-radius:999px;">${meetings.length}</span>
+                            </div>
+                            <div style="padding:0.6rem 0.75rem 0.3rem; flex-shrink:0;">
+                                <input id="wsRecSearchInput" type="text" class="ob-input" style="padding:7px 10px; font-size:0.76rem;"
+                                       placeholder="Kayıt ara..." value="${escapeTranslationHtml(wsMeetingSearchQuery)}"
+                                       oninput="filterStudioMeetings(this.value)">
+                            </div>
+                            <div class="ws-col-body">
+                                ${leftListHtml}
+                            </div>
+                        </div>
+
+                        <!-- ORTA SÜTUN: MEVCUT TOPLANTI KAYDI (ÜST) + ANALİZLER (ALT) -->
+                        <div class="ws-center-col">
+                            ${centerMeetingHtml}
+
+                            <div class="ws-analysis-card">
+                                <div class="ws-analysis-tabs">
+                                    ${tabsHtml}
+                                </div>
+                                <div class="ws-col-body" style="padding:1rem 1.2rem;">
+                                    ${analysisBodyHtml}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SAĞ SÜTUN: KULLANICILAR (%50) + TO-DO LIST (%50) -->
+                        <div class="ws-right-split">
+
+                            <!-- ÜST %50: KULLANICILAR -->
+                            <div class="ws-col-card">
+                                <div class="ws-col-head">
+                                    <h3 class="ws-col-title"><i class="fas fa-users" style="color:#2563eb;"></i> Kullanıcılar (${team.length})</h3>
+                                    ${isMgr ? `<button type="button" class="ob-btn-ghost" style="padding:3px 7px; font-size:0.72rem;" onclick="openCurrentWorkspaceSettings()">Yönet</button>` : ''}
+                                </div>
+                                <div class="ws-col-body">
+                                    ${usersListHtml}
+                                </div>
+                            </div>
+
+                            <!-- ALT %50: TO-DO LIST -->
+                            <div class="ws-col-card">
+                                <div class="ws-col-head">
+                                    <h3 class="ws-col-title"><i class="fas fa-check-square" style="color:#2563eb;"></i> To-Do List</h3>
+                                    <span style="font-size:0.7rem; font-weight:800; color:#1d4ed8; background:#eff6ff; padding:2px 8px; border-radius:999px;">${completedCount}/${todoItems.length}</span>
+                                </div>
+                                <div class="ws-col-body">
+                                    ${todoRowsHtml}
+                                </div>
+                                ${todoFooterHtml}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            `;
+        }
+
         window.onload = async () => {
-            // Kurumsal açılış: kullanıcıyı doğrudan Departman / Ortam Seçim Merkezi karşılar
-            await loadWorkspaces();
+            await fetchWorkspacesQuietly();
+
+            if (!currentUser) {
+                renderLoginPortal('manager');
+                return;
+            }
+
+            // Oturum açıksa kullanıcının departman ortamını bul ve aç
+            const deptNameLower = (currentUser.department_name || '').toLowerCase();
+            const empIdUpper = (currentUser.employee_id || '').toUpperCase();
+            const ownWs = workspacesCache.find(w =>
+                (w.name || '').toLowerCase() === deptNameLower ||
+                (w.members || []).some(m => (m.employee_id || '').toUpperCase() === empIdUpper)
+            );
+
+            if (!currentUser.is_manager) {
+                if (ownWs) {
+                    enterWorkspace(ownWs.id);
+                } else {
+                    logoutUser(true);
+                }
+                return;
+            }
+
+            if (activeWorkspaceId && workspacesCache.some(w => w.id === activeWorkspaceId)) {
+                enterWorkspace(activeWorkspaceId);
+            } else if (ownWs) {
+                enterWorkspace(ownWs.id);
+            } else {
+                // Müdür oturumu var ama departmanı henüz kurulmamış → giriş ekranına dön
+                logoutUser(true);
+            }
         };
     </script>
 </body>

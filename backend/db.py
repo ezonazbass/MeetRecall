@@ -153,16 +153,63 @@ def init_db():
         )
     """)
 
-    # 9. Workspace Members (Yetkili Kullanıcılar ve Roller: admin / member)
+    # 9. Workspace Members (Yetkili Kullanıcılar ve Roller)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS workspace_members (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             workspace_id INTEGER NOT NULL,
+            employee_id TEXT,
             full_name TEXT NOT NULL,
             email TEXT,
-            role TEXT NOT NULL DEFAULT 'member',
+            role TEXT NOT NULL DEFAULT 'employee',
             created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
             FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE
+        )
+    """)
+
+    # 10. Kurumsal Çalışan Dizini (Sihirbazdan önce sistemde hazır bulunan İK tablosu)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS company_employees (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_id TEXT NOT NULL UNIQUE,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            department_name TEXT NOT NULL,
+            department_code TEXT NOT NULL,
+            title TEXT NOT NULL,
+            is_manager INTEGER NOT NULL DEFAULT 0,
+            password_hash TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+        )
+    """)
+
+    # 11. Sihirbaz Taslakları (Müdür yarıda çıkarsa kaldığı adımdan devam edebilsin)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS workspace_setup_drafts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            manager_employee_id TEXT NOT NULL UNIQUE,
+            department_name TEXT NOT NULL,
+            current_step INTEGER NOT NULL DEFAULT 2,
+            draft_json TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+        )
+    """)
+
+    # 12. Departman Aksiyon / Karar / Risk Panosu (AI analizlerinden senkronize + manuel ekleme)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS workspace_action_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            workspace_id INTEGER NOT NULL,
+            recording_id INTEGER,
+            item_key TEXT,
+            item_type TEXT NOT NULL DEFAULT 'action',
+            content TEXT NOT NULL,
+            owner_name TEXT,
+            is_completed INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+            UNIQUE(workspace_id, item_key),
+            FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
+            FOREIGN KEY (recording_id) REFERENCES recordings (id) ON DELETE CASCADE
         )
     """)
 
@@ -219,7 +266,62 @@ def init_db():
         except Exception as e:
             print(f"[DB Migration Warning] second_candidate_score: {e}")
 
+    # Workspaces tablosu kurulum sihirbazı sütunları
+    ws_cols = {row[1] for row in cur.execute("PRAGMA table_info(workspaces)").fetchall()}
+    ws_migrations = {
+        "description":              "ALTER TABLE workspaces ADD COLUMN description TEXT",
+        "parent_unit":              "ALTER TABLE workspaces ADD COLUMN parent_unit TEXT",
+        "manager_employee_id":      "ALTER TABLE workspaces ADD COLUMN manager_employee_id TEXT",
+        "manager_name":             "ALTER TABLE workspaces ADD COLUMN manager_name TEXT",
+        "content_visibility":       "ALTER TABLE workspaces ADD COLUMN content_visibility TEXT DEFAULT 'attended_only'",
+        "manager_sees_transcript":  "ALTER TABLE workspaces ADD COLUMN manager_sees_transcript INTEGER DEFAULT 1",
+        "meeting_source":           "ALTER TABLE workspaces ADD COLUMN meeting_source TEXT DEFAULT 'meetrecall_transcript'",
+    }
+    for col, sql in ws_migrations.items():
+        if col not in ws_cols:
+            try:
+                cur.execute(sql)
+                print(f"[DB Migration] '{col}' sütunu workspaces tablosuna eklendi.")
+            except Exception as e:
+                print(f"[DB Migration Warning] workspaces.{col}: {e}")
+
+    wsm_cols = {row[1] for row in cur.execute("PRAGMA table_info(workspace_members)").fetchall()}
+    if "employee_id" not in wsm_cols:
+        try:
+            cur.execute("ALTER TABLE workspace_members ADD COLUMN employee_id TEXT")
+            print("[DB Migration] 'employee_id' sütunu workspace_members tablosuna eklendi.")
+        except Exception as e:
+            print(f"[DB Migration Warning] workspace_members.employee_id: {e}")
+
     conn.commit()
+
+    # --- SEED: Kurumsal Çalışan Dizini (İlk açılışta boşsa hazır banka verilerini yükle) ---
+    emp_count = cur.execute("SELECT COUNT(*) FROM company_employees").fetchone()[0]
+    if emp_count == 0:
+        import hashlib
+        default_pw_hash = hashlib.sha256("123456".encode("utf-8")).hexdigest()
+        seed_employees = [
+            # Departman 1: Uygulama Geliştirme (UG-01)
+            ("EMP-1001", "Ezo Naz Baş",   "ezo.bas@banka.com.tr",       "Uygulama Geliştirme", "UG-01", "Uygulama Geliştirme Müdürü", 1, default_pw_hash),
+            ("EMP-1002", "Ahmet Kaya",    "ahmet.kaya@banka.com.tr",    "Uygulama Geliştirme", "UG-01", "Kıdemli Yazılım Uzmanı",     0, default_pw_hash),
+            ("EMP-1003", "Zeynep Demir",  "zeynep.demir@banka.com.tr",  "Uygulama Geliştirme", "UG-01", "Backend Geliştirici",        0, default_pw_hash),
+            ("EMP-1004", "Mehmet Yılmaz", "mehmet.yilmaz@banka.com.tr", "Uygulama Geliştirme", "UG-01", "Frontend Geliştirici",       0, default_pw_hash),
+            ("EMP-1005", "Selin Arslan",  "selin.arslan@banka.com.tr",  "Uygulama Geliştirme", "UG-01", "Test & Kalite Uzmanı",       0, default_pw_hash),
+            ("EMP-1006", "Burak Çelik",   "burak.celik@banka.com.tr",   "Uygulama Geliştirme", "UG-01", "DevOps Mühendisi",           0, default_pw_hash),
+            # Departman 2: Hukuk & Uyum (HU-02)
+            ("EMP-2001", "Canan Öztürk",  "canan.ozturk@banka.com.tr",  "Hukuk & Uyum",        "HU-02", "Hukuk & Uyum Müdürü",        1, default_pw_hash),
+            ("EMP-2002", "Emre Şahin",    "emre.sahin@banka.com.tr",    "Hukuk & Uyum",        "HU-02", "KVKK Uyum Uzmanı",           0, default_pw_hash),
+            ("EMP-2003", "Deniz Aydın",   "deniz.aydin@banka.com.tr",   "Hukuk & Uyum",        "HU-02", "Kurumsal Hukuk Danışmanı",   0, default_pw_hash),
+            ("EMP-2004", "Mert Koç",      "mert.koc@banka.com.tr",      "Hukuk & Uyum",        "HU-02", "Regülasyon Analisti",        0, default_pw_hash),
+        ]
+        cur.executemany("""
+            INSERT INTO company_employees (
+                employee_id, full_name, email, department_name, department_code,
+                title, is_manager, password_hash
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, seed_employees)
+        conn.commit()
+        print(f"[DB Seed] {len(seed_employees)} kurumsal çalışan company_employees tablosuna eklendi.")
 
     # --- STARTUP REPAIR: Takılı kalmış 'processing' durumlarını düzelt ---
     try:

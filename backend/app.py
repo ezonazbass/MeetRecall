@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Header
 from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
@@ -1096,6 +1096,468 @@ def delete_workspace_endpoint(workspace_id: int):
     if not deleted:
         raise HTTPException(status_code=404, detail="Departman ortamı bulunamadı.")
     return {"status": "success", "message": "Departman ortamı silindi."}
+
+
+# ----------------------------
+# 6 ADIMLI DEPARTMAN KURULUM SİHİRBAZI (ONBOARDING WIZARD) ENDPOINTS
+# ----------------------------
+class WizardAuthPayload(_WorkspaceBaseModel):
+    employee_id: str
+    password: str
+
+
+class WizardMemberItem(_WorkspaceBaseModel):
+    employee_id: Optional[str] = None
+    full_name: str
+    email: Optional[str] = None
+    role: str = "employee"  # "manager" | "team_lead" | "employee"
+
+
+class WizardDraftPayload(_WorkspaceBaseModel):
+    manager_employee_id: str
+    current_step: int = 2
+    draft_data: dict = {}
+
+
+class WizardCompletePayload(_WorkspaceBaseModel):
+    manager_employee_id: str
+    description: Optional[str] = None
+    parent_unit: Optional[str] = None
+    content_visibility: str = "attended_only"   # "attended_only" | "all_department"
+    manager_sees_transcript: bool = True
+    meeting_source: str = "meetrecall_transcript"
+    members: _WorkspaceList[WizardMemberItem] = []
+
+
+class WorkspaceSettingsPayload(_WorkspaceBaseModel):
+    description: Optional[str] = None
+    parent_unit: Optional[str] = None
+    content_visibility: str = "attended_only"
+    manager_sees_transcript: bool = True
+    meeting_source: str = "meetrecall_transcript"
+    allow_export: bool = True
+    members: Optional[_WorkspaceList[WizardMemberItem]] = None
+
+
+class PortalLoginPayload(_WorkspaceBaseModel):
+    employee_id: str
+    password: str
+    portal_role: str = "employee"  # "manager" | "employee"
+
+
+@app.post("/auth/login")
+def portal_login(payload: PortalLoginPayload):
+    """
+    2 Kapılı Kurumsal Giriş (Müdür Girişi / Çalışan Girişi):
+    - ID ve şifre kurum dizininden (company_employees) doğrulanır.
+    - Seçilen giriş kapısı (portal_role) ile kişinin gerçek rolü karşılaştırılır.
+    - Müdür: Departmanı kurulmadıysa 'needs_setup' (Adım 2'den devam), kuruluysa 'authenticated'.
+    - Çalışan: Departmanı kuruluysa ve listede varsa 'authenticated'; kurulmadıysa 403.
+    """
+    emp_id = (payload.employee_id or "").strip()
+    if not emp_id or not (payload.password or "").strip():
+        raise HTTPException(status_code=400, detail="Çalışan ID ve şifre alanları zorunludur.")
+
+    portal_role = (payload.portal_role or "employee").strip().lower()
+    if portal_role not in ("manager", "employee"):
+        portal_role = "employee"
+
+    employee, err_code = storage.authenticate_employee(emp_id, payload.password)
+    if err_code == "not_found":
+        raise HTTPException(
+            status_code=401,
+            detail=f"'{emp_id.upper()}' çalışan ID'si kurum dizininde bulunamadı.",
+        )
+    if err_code == "invalid_password":
+        raise HTTPException(status_code=401, detail="Şifre hatalı. Lütfen tekrar deneyin.")
+
+    # Rol kapısı kontrolü (e-Okul / OBS mantığı)
+    if portal_role == "manager" and not employee["is_manager"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Bu hesap Departman Müdürü yetkisine sahip değil. Lütfen 'Çalışan Girişi' sekmesini kullanın.",
+        )
+    if portal_role == "employee" and employee["is_manager"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Bu hesap Departman Müdürü olarak kayıtlı. Lütfen 'Müdür Girişi' sekmesini kullanın.",
+        )
+
+    dept_name = employee["department_name"]
+    existing_ws = (
+        storage.get_workspace_by_department_name(dept_name)
+        or storage.get_workspace_by_employee_id(employee["employee_id"])
+    )
+
+    if employee["is_manager"]:
+        user_obj = {**employee, "portal_role": "manager", "workspace_role": "manager"}
+        if existing_ws:
+            return {
+                "status": "authenticated",
+                "user": user_obj,
+                "workspace": existing_ws,
+                "message": f"Hoş geldiniz {employee['full_name']}.",
+            }
+        # Departman henüz kurulmamış → Kurulum Sihirbazı Adım 2'ye hazır veri dön
+        dept_employees = storage.get_employees_by_department(dept_name)
+        draft = storage.get_setup_draft(employee["employee_id"])
+        return {
+            "status": "needs_setup",
+            "user": user_obj,
+            "department_name": dept_name,
+            "generated_code": employee["department_code"],
+            "department_employees": dept_employees,
+            "draft": draft,
+            "message": f"'{dept_name}' departmanı henüz kurulmamış. Kurulum sihirbazı başlatılıyor.",
+        }
+
+    # Çalışan girişi
+    if not existing_ws:
+        raise HTTPException(
+            status_code=403,
+            detail=f"'{dept_name}' departman ortamı henüz müdürünüz tarafından kurulmamıştır. Kurulum tamamlandıktan sonra giriş yapabilirsiniz.",
+        )
+
+    # Çalışan departman üye listesinde mi kontrol et
+    emp_id_upper = employee["employee_id"].upper()
+    members = existing_ws.get("members") or []
+    matched_member = next(
+        (m for m in members if (m.get("employee_id") or "").upper() == emp_id_upper),
+        None,
+    )
+    if not matched_member:
+        raise HTTPException(
+            status_code=403,
+            detail=f"'{existing_ws['name']}' ortamında erişim yetkiniz bulunmuyor. Lütfen departman müdürünüzle iletişime geçin.",
+        )
+
+    ws_role = matched_member.get("role") or "employee"
+    user_obj = {**employee, "portal_role": "employee", "workspace_role": ws_role}
+    return {
+        "status": "authenticated",
+        "user": user_obj,
+        "workspace": existing_ws,
+        "message": f"Hoş geldiniz {employee['full_name']}. '{existing_ws['name']}' ortamına giriş yapıldı.",
+    }
+
+
+@app.get("/wizard/demo-directory")
+def get_wizard_demo_directory():
+    """Kurum dizinindeki hazır çalışanları (şifresiz) döner — demo testi için."""
+    return {"employees": storage.get_all_company_employees()}
+
+
+@app.post("/wizard/auth")
+def wizard_authenticate(payload: WizardAuthPayload):
+    """
+    Adım 1 — Kimlik doğrulama:
+    1) Çalışan ID tabloda var mı & şifre doğru mu
+    2) Rolü müdür mü (çalışansa ve ortam hazırsa kendi ortamına yönlendirir)
+    3) Bu departman için daha önce ortam kurulmuş mu (kurulmuşsa yeni açmaz, mevcuda yönlendirir)
+    4) Kurulmamışsa hazır çalışan listesini ve varsa yarım kalmış taslağı döner
+    """
+    emp_id = (payload.employee_id or "").strip()
+    if not emp_id or not (payload.password or "").strip():
+        raise HTTPException(status_code=400, detail="Çalışan ID ve şifre alanları zorunludur.")
+
+    employee, err_code = storage.authenticate_employee(emp_id, payload.password)
+    if err_code == "not_found":
+        raise HTTPException(
+            status_code=401,
+            detail=f"'{emp_id.upper()}' çalışan ID'si kurum dizininde bulunamadı.",
+        )
+    if err_code == "invalid_password":
+        raise HTTPException(status_code=401, detail="Şifre hatalı. Lütfen tekrar deneyin.")
+
+    dept_name = employee["department_name"]
+    existing_ws = (
+        storage.get_workspace_by_department_name(dept_name)
+        or storage.get_workspace_by_employee_id(employee["employee_id"])
+    )
+
+    # Müdür olmayan çalışan: departman ortamı hazırsa otomatik o ortama düşer
+    if not employee["is_manager"]:
+        if existing_ws:
+            return {
+                "status": "redirect_existing",
+                "reason": "employee_login",
+                "message": f"Hoş geldiniz {employee['full_name']}! '{existing_ws['name']}' ortamına yönlendiriliyorsunuz.",
+                "employee": employee,
+                "workspace": existing_ws,
+            }
+        raise HTTPException(
+            status_code=403,
+            detail=f"Yeni departman ortamı kurma yetkisi yalnızca departman müdürlerine aittir. '{dept_name}' ortamı henüz kurulmamış.",
+        )
+
+    # Müdür, ancak bu departman için ortam daha önce kurulmuş → yeni ortam açma, mevcuda yönlendir
+    if existing_ws:
+        return {
+            "status": "redirect_existing",
+            "reason": "already_exists",
+            "message": f"'{dept_name}' departmanı için ortam daha önce kurulmuş. Mevcut ortama yönlendiriliyorsunuz.",
+            "employee": employee,
+            "workspace": existing_ws,
+        }
+
+    # Yeni kurulum için hazır: tablodaki departman çalışanlarını + varsa taslağı getir
+    dept_employees = storage.get_employees_by_department(dept_name)
+    draft = storage.get_setup_draft(employee["employee_id"])
+
+    return {
+        "status": "ready_for_setup",
+        "employee": employee,
+        "department_name": dept_name,
+        "generated_code": employee["department_code"],
+        "department_employees": dept_employees,
+        "draft": draft,
+    }
+
+
+@app.put("/wizard/draft")
+def save_wizard_draft_endpoint(payload: WizardDraftPayload):
+    """Müdür sihirbazdan yarıda çıkarsa mevcut adım ve girilen bilgileri taslak olarak kaydeder."""
+    emp_raw = storage.get_employee_by_id(payload.manager_employee_id)
+    if not emp_raw or not emp_raw.get("is_manager"):
+        raise HTTPException(status_code=403, detail="Geçersiz müdür kimliği.")
+
+    step = max(2, min(5, int(payload.current_step or 2)))
+    storage.save_setup_draft(
+        manager_employee_id=emp_raw["employee_id"],
+        department_name=emp_raw["department_name"],
+        current_step=step,
+        draft_data=payload.draft_data or {},
+    )
+    return {"status": "saved", "current_step": step}
+
+
+@app.delete("/wizard/draft/{manager_employee_id}")
+def delete_wizard_draft_endpoint(manager_employee_id: str):
+    """Kayıtlı sihirbaz taslağını siler."""
+    storage.delete_setup_draft(manager_employee_id)
+    return {"status": "deleted"}
+
+
+@app.post("/wizard/complete")
+def complete_wizard_endpoint(payload: WizardCompletePayload):
+    """Adım 5 → 6: Onay sonrası departman ortamını oluşturur ve taslağı temizler."""
+    emp_raw = storage.get_employee_by_id(payload.manager_employee_id)
+    if not emp_raw or not emp_raw.get("is_manager"):
+        raise HTTPException(status_code=403, detail="Ortam oluşturma yetkisi yalnızca departman müdürlerine aittir.")
+
+    dept_name = emp_raw["department_name"]
+    existing_ws = storage.get_workspace_by_department_name(dept_name)
+    if existing_ws:
+        raise HTTPException(
+            status_code=409,
+            detail=f"'{dept_name}' departmanı için ortam zaten kurulmuş.",
+        )
+
+    # Müdürün kendisi listede yoksa 'manager' rolüyle otomatik ekle
+    members_list = []
+    has_manager_in_list = False
+    for m in payload.members:
+        fn = (m.full_name or "").strip()
+        if not fn:
+            continue
+        emp_id = (m.employee_id or "").strip().upper() or None
+        role = m.role if m.role in ("manager", "team_lead", "employee") else "employee"
+        if emp_id == emp_raw["employee_id"].upper():
+            has_manager_in_list = True
+            role = "manager"
+        members_list.append({
+            "employee_id": emp_id,
+            "full_name": fn,
+            "email": (m.email or "").strip() or None,
+            "role": role,
+        })
+
+    if not has_manager_in_list:
+        members_list.insert(0, {
+            "employee_id": emp_raw["employee_id"],
+            "full_name": emp_raw["full_name"],
+            "email": emp_raw["email"],
+            "role": "manager",
+        })
+
+    ws = storage.create_wizard_workspace(
+        department_name=dept_name,
+        department_code=emp_raw["department_code"],
+        manager_employee_id=emp_raw["employee_id"],
+        manager_name=emp_raw["full_name"],
+        description=payload.description,
+        parent_unit=payload.parent_unit,
+        content_visibility=payload.content_visibility,
+        manager_sees_transcript=payload.manager_sees_transcript,
+        meeting_source=payload.meeting_source,
+        members=members_list,
+    )
+
+    member_count = len(ws.get("members", []))
+    return {
+        "status": "success",
+        "workspace": ws,
+        "member_count": member_count,
+        "message": f"Ortam oluşturuldu. {member_count} çalışan sisteme tanımlandı.",
+    }
+
+
+@app.put("/workspaces/{workspace_id}/settings")
+def update_workspace_settings_endpoint(
+    workspace_id: int,
+    payload: WorkspaceSettingsPayload,
+    x_employee_id: Optional[str] = Header(default=None),
+):
+    """Kurulum tamamlandıktan sonra Ortam Ayarları sayfasından değişiklik yapar (yalnızca müdür yetkisi)."""
+    if x_employee_id:
+        emp_raw = storage.get_employee_by_id(x_employee_id)
+        if not emp_raw or not emp_raw.get("is_manager"):
+            raise HTTPException(
+                status_code=403,
+                detail="Ortam ayarlarını yalnızca departman müdürü değiştirebilir.",
+            )
+    members_clean = None
+    if payload.members is not None:
+        members_clean = [
+            {
+                "employee_id": (m.employee_id or "").strip().upper() or None,
+                "full_name": (m.full_name or "").strip(),
+                "email": (m.email or "").strip() or None,
+                "role": m.role if m.role in ("manager", "team_lead", "employee", "admin", "member") else "employee",
+            }
+            for m in payload.members
+            if (m.full_name or "").strip()
+        ]
+
+    ws = storage.update_wizard_workspace_settings(
+        workspace_id=workspace_id,
+        description=payload.description,
+        parent_unit=payload.parent_unit,
+        content_visibility=payload.content_visibility,
+        manager_sees_transcript=payload.manager_sees_transcript,
+        meeting_source=payload.meeting_source,
+        allow_export=payload.allow_export,
+        members=members_clean,
+    )
+    if not ws:
+        raise HTTPException(status_code=404, detail="Departman ortamı bulunamadı.")
+    return {"status": "success", "workspace": ws}
+
+
+# ----------------------------
+# DEPARTMAN ANA EKRANI (MÜDÜR & ÇALIŞAN ÖZETİ, PANO VE HAFIZA ARAMASI)
+# ----------------------------
+class BoardItemCreatePayload(_WorkspaceBaseModel):
+    item_type: str = "action"  # "action" | "decision" | "risk"
+    content: str
+    owner_name: Optional[str] = None
+    recording_id: Optional[int] = None
+
+
+class WorkspaceAskPayload(_WorkspaceBaseModel):
+    query: str
+    mode: str = "search"  # "search" (0 token anlık arama) | "ai" (Gemini departman yanıtı)
+
+
+@app.get("/workspaces/{workspace_id}/overview")
+def get_workspace_overview_endpoint(workspace_id: int):
+    """Departman ana ekranı için KPI, zengin toplantı kartları, aksiyon/karar/risk panosu ve ekip ses durumunu döner."""
+    data = storage.get_workspace_overview(workspace_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Departman ortamı bulunamadı.")
+    return data
+
+
+@app.post("/workspaces/{workspace_id}/board-items")
+def create_workspace_board_item_endpoint(
+    workspace_id: int,
+    payload: BoardItemCreatePayload,
+    x_employee_id: Optional[str] = Header(default=None),
+):
+    if x_employee_id:
+        emp_raw = storage.get_employee_by_id(x_employee_id)
+        if not emp_raw or not emp_raw.get("is_manager"):
+            raise HTTPException(status_code=403, detail="Panoya yeni madde ekleme yetkisi yalnızca müdüre aittir.")
+    if not (payload.content or "").strip():
+        raise HTTPException(status_code=400, detail="Madde metni boş olamaz.")
+    item = storage.add_workspace_board_item(
+        workspace_id=workspace_id,
+        item_type=payload.item_type,
+        content=payload.content,
+        owner_name=payload.owner_name,
+        recording_id=payload.recording_id,
+    )
+    return {"status": "success", "item": item}
+
+
+@app.patch("/workspaces/{workspace_id}/board-items/{item_id}/toggle")
+def toggle_workspace_board_item_endpoint(
+    workspace_id: int,
+    item_id: int,
+    x_employee_id: Optional[str] = Header(default=None),
+):
+    if x_employee_id:
+        emp_raw = storage.get_employee_by_id(x_employee_id)
+        if not emp_raw or not emp_raw.get("is_manager"):
+            raise HTTPException(status_code=403, detail="Madde durumunu yalnızca müdür güncelleyebilir.")
+    updated = storage.toggle_workspace_board_item(workspace_id, item_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Madde bulunamadı.")
+    return {"status": "success", "item": updated}
+
+
+@app.delete("/workspaces/{workspace_id}/board-items/{item_id}")
+def delete_workspace_board_item_endpoint(
+    workspace_id: int,
+    item_id: int,
+    x_employee_id: Optional[str] = Header(default=None),
+):
+    if x_employee_id:
+        emp_raw = storage.get_employee_by_id(x_employee_id)
+        if not emp_raw or not emp_raw.get("is_manager"):
+            raise HTTPException(status_code=403, detail="Madde silme yetkisi yalnızca müdüre aittir.")
+    ok = storage.delete_workspace_board_item(workspace_id, item_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Madde bulunamadı.")
+    return {"status": "success"}
+
+
+@app.post("/workspaces/{workspace_id}/ask")
+async def ask_workspace_memory_endpoint(workspace_id: int, payload: WorkspaceAskPayload):
+    """Departman hafızasında anlık arama (0 token) veya Gemini ile çapraz toplantı soru-cevap."""
+    query = (payload.query or "").strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Arama veya soru metni boş olamaz.")
+
+    res = storage.search_workspace_memory(workspace_id, query)
+    matches = res["matches"]
+
+    if payload.mode != "ai":
+        return {
+            "mode": "search",
+            "query": query,
+            "matches": matches,
+            "answer": None,
+        }
+
+    context = res["combined_context"]
+    if not context.strip():
+        return {
+            "mode": "ai",
+            "query": query,
+            "matches": matches,
+            "answer": "Bu departmanda henüz analiz edilmiş toplantı kaydı veya pano maddesi bulunmuyor.",
+        }
+
+    import llm_service
+    answer = await asyncio.to_thread(llm_service.ask_question_about_transcript, context, query, None)
+    return {
+        "mode": "ai",
+        "query": query,
+        "matches": matches,
+        "answer": answer,
+    }
+
 
 @app.post("/recording/{recording_id}/diarization-run/{run_id}/activate")
 def activate_diarization_run(recording_id: int, run_id: int):
